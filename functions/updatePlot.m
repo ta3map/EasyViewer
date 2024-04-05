@@ -1,8 +1,9 @@
 function updatePlot()
     global chosen_time_interval time_back cond time lfp mean_group_ch ch_inxs m_coef Fs newFs timeUnitFactor multiax
     global ch_labels_l shiftCoeff widths_in_l colors_in_l show_spikes spks std_coef selectedUnit matFilePath stims events timeSlider
-    global data time_in offsets show_CSD filterSettings filter_avaliable csd_resample_coef csd_smooth_coef
-    global csd_contrast_coef csd_avaliable
+    global data time_in show_CSD filterSettings filter_avaliable csd_smooth_coef
+    global csd_contrast_coef csd_avaliable show_power power_window lfpVar
+    global csd_image csd_t_range csd_ch_range offsets wb
     
     csd_active = csd_avaliable(ch_inxs);
     
@@ -21,19 +22,29 @@ function updatePlot()
         data(:, ch_to_filter) = applyFilter(data(:, ch_to_filter), filterSettings, newFs);        
     end
     
-    % resample based on time interval
-    raw_frq = Fs;
-    lfp_frq = round(newFs);
-    numRawPoints = size(data, 1); % количество точек в исходных данных
-    
-    numPoints = ceil(numRawPoints * lfp_frq / raw_frq); % вычисляем количество точек после ресемплинга
+    % Проверка, совпадают ли частоты дискретизации
+    if Fs == newFs
+        % Если частоты Fs совпадают, просто копируем данные без ресемплинга
+        data_res = data;
+        time_res = time_in;
+        lfp_Fs = newFs;
+    else
+        % Иначе, проводим ресемплинг
+        raw_Fs = Fs;
+        lfp_Fs = round(newFs);
+        numRawPoints = size(data, 1); % количество точек в исходных данных
 
-    data_res = zeros(numPoints, size(data, 2)); % предварительное выделение памяти
+        numPoints = ceil(numRawPoints * lfp_Fs / raw_Fs); % вычисляем количество точек после ресемплинга
 
-    for ch = 1:size(data, 2)
-        data_res(:, ch) = resample(double(data(:, ch)), lfp_frq , raw_frq);
-    end        
-    time_res = linspace(time_in(1),time_in(end),size(data_res, 1));        
+        data_res = zeros(numPoints, size(data, 2)); % предварительное выделение памяти
+
+        for ch = 1:size(data, 2)
+            data_res(:, ch) = resample(double(data(:, ch)), lfp_Fs , raw_Fs);
+        end
+
+        time_res = linspace(time_in(1),time_in(end),size(data_res, 1));
+    end
+
 
     % Отображение времени на графике с учетом выбранной единицы времени
     time_in_transformed = time_res * timeUnitFactor;
@@ -51,8 +62,24 @@ function updatePlot()
             % Determine the offset
             offsets(p) = -(p-1) * shiftCoeff;
         end        
-%         csdPlotting(time_in_transformed, data_res)
-        csdPlotting(time_in_transformed, data_res, Fs, offsets, csd_smooth_coef, csd_contrast_coef, csd_active)
+        
+        params.time_in_csd = time_in_transformed;
+        params.data_in_csd = data_res;
+        params.Fs = Fs;
+        params.offsets = offsets;
+        params.csd_smooth_coef = csd_smooth_coef;
+        params.csd_active = csd_active;
+        
+        [csd_image, csd_t_range, csd_ch_range] = csdCalc(params);
+        csdPlotting(csd_image, csd_t_range, csd_ch_range, csd_contrast_coef);
+    end
+    
+    if show_power
+        windowSize = round(power_window * lfp_Fs); % Размер окна для RMS, примерно 25 мс
+        for ch = 1:size(data_res, 2)
+            % Вычисление RMS мощности сигнала
+            data_res(:, ch) = sqrt(movmean(data_res(:, ch).^2, windowSize));
+        end
     end
     
     offsets = multiplot(time_in_transformed, data_res, ...
@@ -64,33 +91,60 @@ function updatePlot()
     ylabel('Channels');
 
     % show spikes
-    if show_spikes
+    if show_spikes && not(isempty(spks))
+        prg = std_coef;        
+            
         c = 0;
         x_coord = [];
         y_coord = [];
         for ch_inx = ch_inxs
             c = c+1;
             offset = offsets(c) ;
-            spk = spks(ch_inx).tStamp/1000;
-            ampl = abs(spks(ch_inx).ampl);
-            cond4 = spk >= plot_time_interval(1) & spk < plot_time_interval(2) ...
-                & ampl > std_coef*std(ampl);
-            x_coord = [x_coord, spk(cond4)'];
-            y_coord = [y_coord, zeros(1, numel(spk(cond4))) + offset];
+            
+            % Порог ZAV метод
+            ii = double(spks(ch_inx).ampl) <= (-lfpVar(ch_inx) * prg);
+            spks_in(ch_inx).tStamp = spks(ch_inx).tStamp(ii);
+            spks_in(ch_inx).ampl = spks(ch_inx).ampl(ii);
+            
+            spk = spks_in(ch_inx).tStamp/1000;
+            ampl = abs(spks_in(ch_inx).ampl);
+            
+            x_coord = [x_coord, spk'];
+            y_coord = [y_coord, zeros(1, numel(spk)) + offset];
         end
         scatter(x_coord*timeUnitFactor, y_coord, 'r|')
     end
-
+    
     Xlims = plot_time_interval*timeUnitFactor;
-    xlim(Xlims);
-    % Установка меток оси X в соответствии с выбранными единицами времени
-    xlabel('Time (' + string(selectedUnit) + ')');
+    
+    
+    % Манипуляция с тиками времени
+    % Извлечение текущих тиков оси X из графика
+%     xTicks = get(multiax, 'XTick');%(0.5*timeUnitFactor)
+%     tickInterval = xTicks(3)-xTicks(2);
+    tickInterval = (Xlims(2)-Xlims(1))/10;
+    xTicks = Xlims(1):tickInterval:Xlims(2);
+    
+    xticks(xTicks)
+    xlim(Xlims)
+    
+    % Вычисление новых тиков, где первый тик остается без изменений, а остальные равны отступу от первого
+    newTicks = xTicks - xTicks(1) - time_back*timeUnitFactor;
+    newTicks(1) = xTicks(1); % Установка первого тика в исходное значение
+    newTicks(abs(newTicks)<1e-4) = 0;
+    newLabels = arrayfun(@num2str, newTicks, 'UniformOutput', false);
+    newLabels{1} = [newLabels{1}, ' ', selectedUnit];
+    % Применение новых меток тиков к текущему графику
+    set(multiax, 'XTickLabel', newLabels);
 
+    % Установка меток оси X в соответствии с выбранными единицами времени
+    xlabel('Time, ' + string(selectedUnit) + '');
+    
     Ylims = [offsets(end)-shiftCoeff, offsets(1)+shiftCoeff];
     ylim(Ylims)
     hold off;
 
-    [path, name, ~] = fileparts(matFilePath);
+    [~, name, ~] = fileparts(matFilePath);
 %     title(name, 'interpreter', 'none')
     hylabel_ax(Xlims(1), multiax, name)
 
@@ -131,4 +185,5 @@ function updatePlot()
 
     % очищаем память 
     clear local_lfp time_in_transformed data_res
+    
 end
