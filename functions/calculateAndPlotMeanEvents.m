@@ -16,6 +16,8 @@ global lfpVar
 global mean_group_ch
 global app_path evfilename offsets
 global calculation_result
+global art_rem_window_ms
+global stims
 
 local_evfilename = evfilename;
 
@@ -47,10 +49,17 @@ params.timeUnitFactor = timeUnitFactor;% экспериментальный не
 params.lfpVar = lfpVar;
 params.mean_group_ch = mean_group_ch;
 
-% Фильтруем если попросили
+
+% Убираем артефакт стимуляции
+if art_rem_window_ms > 0
+    win_r = art_rem_window_ms  * (Fs/1000);
+    params.lfp = removeStimArtifact(params.lfp, stims, time, win_r);
+end
+
+% Фильтруем
 if sum(filter_avaliable)>0
     ch_to_filter = filter_avaliable;
-    params.lfp(:, ch_to_filter) = applyFilter(lfp(:, ch_to_filter), filterSettings, newFs);        
+    params.lfp(:, ch_to_filter) = applyFilter(params.lfp(:, ch_to_filter), filterSettings, newFs);        
 end
 
 close(wb);
