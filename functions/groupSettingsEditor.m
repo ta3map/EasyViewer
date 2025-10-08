@@ -6,6 +6,7 @@ function groupSettingsEditor()
     global matFilePath newFs shiftCoeff time_back time_forward stim_offset
     global updateTableFunc updateLocalCoefsFunc updatePlotFunc saveChannelSettingsFunc
     global EV_version numChannels Fs timeUnitFactor selectedUnit updateAnalysisPlotFunc_global
+    global art_rem_window_ms SettingsFilepath
     
     % Проверяем, не открыто ли уже окно
     existingFig = findobj('Tag', 'GroupSettingsEditor');
@@ -16,7 +17,7 @@ function groupSettingsEditor()
     
     % Получаем текущий путь к проекту
     if isempty(matFilePath)
-        errordlg('No project loaded. Please load a MAT file first.', 'No Project');
+        fprintf('No project loaded. Please load a MAT file first.\n');
         return;
     end
     
@@ -52,6 +53,28 @@ function groupSettingsEditor()
         stim_offset = currentSettings.stim_offset;
     end
     
+    % Инициализация art_rem_window_ms из глобальных настроек
+    if isempty(SettingsFilepath)
+        SettingsFilepath = fullfile(tempdir, 'ev_settings.mat');
+    end
+    
+    if isempty(art_rem_window_ms) && exist(SettingsFilepath, 'file')
+        try
+            d = load(SettingsFilepath);
+            if isfield(d, 'art_rem_window_ms')
+                art_rem_window_ms = d.art_rem_window_ms;
+            else
+                art_rem_window_ms = 0;
+            end
+        catch
+            art_rem_window_ms = 0;
+        end
+    end
+    
+    if isempty(art_rem_window_ms)
+        art_rem_window_ms = 0;
+    end
+    
     % Создаем главное окно с уникальным тегом и запретом масштабирования
     % Получаем размеры экрана для центрирования окна
     screenSize = get(0, 'ScreenSize');
@@ -71,123 +94,191 @@ function groupSettingsEditor()
                  'Tag', 'GroupSettingsEditor', ...
                  'CloseRequestFcn', @closeWindow);
     
-    % Основная панель
-    mainPanel = uipanel('Parent', fig, 'Position', [0.05, 0.05, 0.9, 0.9]);
+    % === ЗАГОЛОВОК ===
+    % Убран заголовок "Group Settings Editor"
     
-    % Заголовок
-    titleText = uicontrol('Parent', mainPanel, 'Style', 'text', ...
-                          'String', 'Group Settings Editor', ...
-                          'Position', [10, 400, 450, 30], ...
-                          'FontSize', 16, 'FontWeight', 'bold', ...
-                          'HorizontalAlignment', 'center');
-    
-    % === File Operations Panel ===
-    filePanel = uipanel('Parent', mainPanel, 'Title', 'File Operations', ...
-                        'Position', [0.05, 0.85, 0.9, 0.12]);
-    
+    % === FILE OPERATIONS ===
     % Open Settings File
-    openBtn = uicontrol('Parent', filePanel, 'Style', 'pushbutton', ...
+    openBtn = uicontrol('Parent', fig, 'Style', 'pushbutton', ...
                         'String', 'Open Settings File', ...
-                        'Position', [10, 20, 120, 25], ...
+                        'Position', [25, 700, 120, 30], ...
                         'Callback', @openSettingsFile);
     
     % Current File Info
-    currentFileText = uicontrol('Parent', filePanel, 'Style', 'text', ...
+    currentFileText = uicontrol('Parent', fig, 'Style', 'text', ...
                                 'String', ['Current: ' projectName '.stn'], ...
-                                'Position', [140, 20, 300, 25], ...
+                                'Position', [160, 705, 300, 20], ...
                                 'HorizontalAlignment', 'left', ...
                                 'FontSize', 9);
     
-    % === Display Settings ===
-    displayPanel = uipanel('Parent', mainPanel, 'Title', 'Display Settings', ...
-                           'Position', [0.05, 0.65, 0.9, 0.18]);
+    % Разделительная линия
+    uicontrol('Parent', fig, 'Style', 'text', ...
+              'String', '────────────────────────────────────────────────────────', ...
+              'Position', [25, 675, 450, 15], ...
+              'HorizontalAlignment', 'left', ...
+              'ForegroundColor', [0.5, 0.5, 0.5]);
     
+    % === DISPLAY SETTINGS ===
     % Sampling Rate
-    uicontrol('Parent', displayPanel, 'Style', 'text', ...
+    uicontrol('Parent', fig, 'Style', 'text', ...
               'String', 'Sampling Rate (Hz):', ...
-              'Position', [10, 50, 150, 20], ...
-              'HorizontalAlignment', 'left');
+              'Position', [25, 650, 150, 20], ...
+              'HorizontalAlignment', 'left', ...
+              'FontWeight', 'bold');
     
-    newFsEdit = uicontrol('Parent', displayPanel, 'Style', 'edit', ...
+    newFsEdit = uicontrol('Parent', fig, 'Style', 'edit', ...
                           'String', num2str(currentSettings.newFs), ...
-                          'Position', [170, 50, 100, 25], ...
+                          'Position', [200, 650, 100, 25], ...
                           'HorizontalAlignment', 'center');
     
     % Channel Shift
-    uicontrol('Parent', displayPanel, 'Style', 'text', ...
+    uicontrol('Parent', fig, 'Style', 'text', ...
               'String', 'Channel Shift:', ...
-              'Position', [10, 20, 150, 20], ...
-              'HorizontalAlignment', 'left');
+              'Position', [25, 610, 150, 20], ...
+              'HorizontalAlignment', 'left', ...
+              'FontWeight', 'bold');
     
-    shiftCoeffEdit = uicontrol('Parent', displayPanel, 'Style', 'edit', ...
+    shiftCoeffEdit = uicontrol('Parent', fig, 'Style', 'edit', ...
                                'String', num2str(currentSettings.shiftCoeff), ...
-                               'Position', [170, 20, 100, 25], ...
+                               'Position', [200, 610, 100, 25], ...
                                'HorizontalAlignment', 'center');
     
-    % === Time Windows ===
-    timePanel = uipanel('Parent', mainPanel, 'Title', 'Time Windows', ...
-                        'Position', [0.05, 0.42, 0.9, 0.18]);
+    % Разделительная линия
+    uicontrol('Parent', fig, 'Style', 'text', ...
+              'String', '────────────────────────────────────────────────────────', ...
+              'Position', [25, 580, 450, 15], ...
+              'HorizontalAlignment', 'left', ...
+              'ForegroundColor', [0.5, 0.5, 0.5]);
     
+    % === TIME WINDOWS ===
     % Before
-    uicontrol('Parent', timePanel, 'Style', 'text', ...
+    uicontrol('Parent', fig, 'Style', 'text', ...
               'String', ['Before (' selectedUnit '):'], ...
-              'Position', [10, 50, 150, 20], ...
-              'HorizontalAlignment', 'left');
+              'Position', [25, 560, 150, 20], ...
+              'HorizontalAlignment', 'left', ...
+              'FontWeight', 'bold');
     
-    timeBackEdit = uicontrol('Parent', timePanel, 'Style', 'edit', ...
+    timeBackEdit = uicontrol('Parent', fig, 'Style', 'edit', ...
                              'String', num2str(currentSettings.time_back * timeUnitFactor), ...
-                             'Position', [170, 50, 100, 25], ...
+                             'Position', [200, 560, 100, 25], ...
                              'HorizontalAlignment', 'center');
     
     % After
-    uicontrol('Parent', timePanel, 'Style', 'text', ...
+    uicontrol('Parent', fig, 'Style', 'text', ...
               'String', ['After (' selectedUnit '):'], ...
-              'Position', [10, 20, 150, 20], ...
-              'HorizontalAlignment', 'left');
+              'Position', [25, 520, 150, 20], ...
+              'HorizontalAlignment', 'left', ...
+              'FontWeight', 'bold');
     
-    timeForwardEdit = uicontrol('Parent', timePanel, 'Style', 'edit', ...
+    timeForwardEdit = uicontrol('Parent', fig, 'Style', 'edit', ...
                                 'String', num2str(currentSettings.time_forward * timeUnitFactor), ...
-                                'Position', [170, 20, 100, 25], ...
+                                'Position', [200, 520, 100, 25], ...
                                 'HorizontalAlignment', 'center');
     
-    % === Stimulation Settings ===
-    stimPanel = uipanel('Parent', mainPanel, 'Title', 'Stimulation Settings', ...
-                         'Position', [0.05, 0.19, 0.9, 0.18]);
+    % Разделительная линия
+    uicontrol('Parent', fig, 'Style', 'text', ...
+              'String', '────────────────────────────────────────────────────────', ...
+              'Position', [25, 490, 450, 15], ...
+              'HorizontalAlignment', 'left', ...
+              'ForegroundColor', [0.5, 0.5, 0.5]);
     
+    % === STIMULATION SETTINGS ===
     % Stimulus Offset
-    uicontrol('Parent', stimPanel, 'Style', 'text', ...
+    uicontrol('Parent', fig, 'Style', 'text', ...
               'String', ['Stimulus Offset (' selectedUnit '):'], ...
-              'Position', [10, 50, 150, 20], ...
-              'HorizontalAlignment', 'left');
+              'Position', [25, 470, 150, 20], ...
+              'HorizontalAlignment', 'left', ...
+              'FontWeight', 'bold');
     
-    stimOffsetEdit = uicontrol('Parent', stimPanel, 'Style', 'edit', ...
+    stimOffsetEdit = uicontrol('Parent', fig, 'Style', 'edit', ...
                                'String', num2str(currentSettings.stim_offset * timeUnitFactor), ...
-                               'Position', [170, 50, 100, 25], ...
+                               'Position', [200, 470, 100, 25], ...
                                'HorizontalAlignment', 'center');
     
-    % === Buttons ===
-    buttonPanel = uipanel('Parent', mainPanel, 'Position', [0.05, 0.05, 0.9, 0.12]);
+    % Разделительная линия
+    uicontrol('Parent', fig, 'Style', 'text', ...
+              'String', '────────────────────────────────────────────────────────', ...
+              'Position', [25, 440, 450, 15], ...
+              'HorizontalAlignment', 'left', ...
+              'ForegroundColor', [0.5, 0.5, 0.5]);
     
+    % === TIME UNIT SELECTION ===
+    uicontrol('Parent', fig, 'Style', 'text', ...
+              'String', 'Time Unit:', ...
+              'Position', [25, 420, 80, 20], ...
+              'HorizontalAlignment', 'left', ...
+              'FontWeight', 'bold');
+    
+    timeUnitPopup = uicontrol('Parent', fig, 'Style', 'popup', ...
+                              'String', {'ms', 's', 'min'}, ...
+                              'Position', [110, 420, 60, 25], ...
+                              'Callback', @changeTimeUnit);
+    
+    % Set initial time unit selection
+    units = {'ms', 's', 'min'};
+    index = find(strcmp(units, selectedUnit));
+    set(timeUnitPopup, 'Value', index);
+    
+    % Разделительная линия
+    uicontrol('Parent', fig, 'Style', 'text', ...
+              'String', '────────────────────────────────────────────────────────', ...
+              'Position', [25, 390, 450, 15], ...
+              'HorizontalAlignment', 'left', ...
+              'ForegroundColor', [0.5, 0.5, 0.5]);
+    
+    % === ARTIFACT REMOVAL SETTINGS ===
+    % Checkbox for enabling/disabling artifact removal
+    chkArtifactRemoval = uicontrol('Parent', fig, 'Style', 'checkbox', ...
+                                   'String', 'Enable Artifact Removal', ...
+                                   'Position', [25, 360, 200, 25], ...
+                                   'Value', art_rem_window_ms ~= 0, ...
+                                   'Callback', @toggleArtifactRemoval, ...
+                                   'FontWeight', 'bold');
+    
+    % Artifact removal window size
+    uicontrol('Parent', fig, 'Style', 'text', ...
+              'String', ['Window size (' selectedUnit '):'], ...
+              'Position', [25, 320, 120, 20], ...
+              'HorizontalAlignment', 'left');
+    
+    artWindowEdit = uicontrol('Parent', fig, 'Style', 'edit', ...
+                              'String', num2str(art_rem_window_ms * timeUnitFactor), ...
+                              'Position', [150, 320, 80, 25], ...
+                              'HorizontalAlignment', 'center', ...
+                              'Enable', bool2str(art_rem_window_ms ~= 0), ...
+                              'Callback', @setArtRemWindow);
+    
+    % Разделительная линия
+    uicontrol('Parent', fig, 'Style', 'text', ...
+              'String', '────────────────────────────────────────────────────────', ...
+              'Position', [25, 290, 450, 15], ...
+              'HorizontalAlignment', 'left', ...
+              'ForegroundColor', [0.5, 0.5, 0.5]);
+    
+    % === BUTTONS ===
     % Apply & Save to Current Project
-    applySaveBtn = uicontrol('Parent', buttonPanel, 'Style', 'pushbutton', ...
+    applySaveBtn = uicontrol('Parent', fig, 'Style', 'pushbutton', ...
                              'String', 'Apply & Save', ...
-                             'Position', [10, 40, 150, 30], ...
-                             'Callback', @applyAndSave);
+                             'Position', [25, 50, 150, 35], ...
+                             'Callback', @applyAndSave, ...
+                             'FontSize', 11, 'FontWeight', 'bold');
     
     % Устанавливаем фокус на кнопку Apply & Save для быстрого доступа по Enter
     uicontrol(applySaveBtn);
     
     % Reset to Defaults
-    resetBtn = uicontrol('Parent', buttonPanel, 'Style', 'pushbutton', ...
+    resetBtn = uicontrol('Parent', fig, 'Style', 'pushbutton', ...
                          'String', 'Reset to Defaults', ...
-                         'Position', [10, 10, 150, 30], ...
-                         'Callback', @resetToDefaults);
+                         'Position', [190, 50, 150, 35], ...
+                         'Callback', @resetToDefaults, ...
+                         'FontSize', 11);
     
     % Close
-    closeBtn = uicontrol('Parent', buttonPanel, 'Style', 'pushbutton', ...
+    closeBtn = uicontrol('Parent', fig, 'Style', 'pushbutton', ...
                          'String', 'Close', ...
-                         'Position', [170, 10, 150, 30], ...
-                         'Callback', @closeWindow);
+                         'Position', [355, 50, 100, 35], ...
+                         'Callback', @closeWindow, ...
+                         'FontSize', 11);
     
     % === Callback Functions ===
     
@@ -232,6 +323,9 @@ function groupSettingsEditor()
                         set(stimOffsetEdit, 'String', num2str(loadedSettings.stim_offset * timeUnitFactor));
                     end
                     
+                    % Настройки удаления артефактов не загружаются из групповых настроек,
+                    % так как это глобальная настройка приложения
+                    
                     % Обновляем глобальные переменные для синхронизации
                     if isfield(loadedSettings, 'newFs')
                         newFs = loadedSettings.newFs;
@@ -250,7 +344,7 @@ function groupSettingsEditor()
                     end
                     
                     % Обновляем UI элементы в основном окне
-                    mainFig = findobj('Tag', 'EasyViewer');
+                    mainFig = findobj('Tag', 'EasyViwerFigure');
                     if ~isempty(mainFig)
                         % Обновляем поля ввода временных окон
                         timeBackEdit_main = findobj(mainFig, 'Tag', 'timeBackEdit');
@@ -286,14 +380,14 @@ function groupSettingsEditor()
                     % Обновляем путь к групповым настройкам
                     groupSettingsPath = selectedFilePath;
                     
-                    msgbox(['Settings loaded from: ' fileName], 'Success', 'help');
+                    fprintf('Settings loaded from: %s\n', fileName);
                 else
-                    errordlg('Could not load settings from the selected file', 'Load Error');
+                    fprintf('Could not load settings from the selected file\n');
                 end
             end
             
         catch ME
-            errordlg(['Error opening settings file: ' ME.message], 'Error');
+            fprintf('Error opening settings file: %s\n', ME.message);
         end
     end
     
@@ -307,12 +401,20 @@ function groupSettingsEditor()
             time_forward_val = str2double(get(timeForwardEdit, 'String')) / timeUnitFactor; % Конвертируем из текущих единиц в секунды
             stim_offset_val = str2double(get(stimOffsetEdit, 'String')) / timeUnitFactor; % Конвертируем из текущих единиц в секунды
             
+            % Получаем значение art_rem_window_ms
+            if get(chkArtifactRemoval, 'Value')
+                art_rem_window_ms_val = str2double(get(artWindowEdit, 'String')) / timeUnitFactor; % Конвертируем из текущих единиц в секунды
+            else
+                art_rem_window_ms_val = 0;
+            end
+            
             % Применяем к глобальным переменным (уже объявлены в основной функции)
             newFs = newFs_val;
             shiftCoeff = shiftCoeff_val;
             time_back = time_back_val;
             time_forward = time_forward_val;
             stim_offset = stim_offset_val;
+            art_rem_window_ms = art_rem_window_ms_val;
             
             % Применяем сдвиг времен стимулов
             applyStimulusOffset();
@@ -321,9 +423,22 @@ function groupSettingsEditor()
             save(groupSettingsPath, ...
                 'newFs', 'shiftCoeff', 'time_back', 'time_forward', 'stim_offset', 'EV_version');
             
+            % Сохраняем art_rem_window_ms в глобальные настройки
+            try
+                if exist(SettingsFilepath, 'file')
+                    save(SettingsFilepath, 'art_rem_window_ms', '-append');
+                else
+                    % Если файл не существует, создаем его с базовыми настройками
+                    initializeDefaultSettings();
+                    save(SettingsFilepath, 'art_rem_window_ms', '-append');
+                end
+            catch ME
+                warning('Error saving art_rem_window_ms to global settings: %s', ME.message);
+            end
+            
             % Обновляем UI элементы в основном окне для синхронизации с новыми настройками
             % Получаем ссылки на UI элементы из основного окна
-            mainFig = findobj('Tag', 'EasyViewer');
+            mainFig = findobj('Tag', 'EasyViwerFigure');
             if ~isempty(mainFig)
                 % Обновляем поля ввода временных окон
                 timeBackEdit_main = findobj(mainFig, 'Tag', 'timeBackEdit');
@@ -382,10 +497,10 @@ function groupSettingsEditor()
             delete(fig);
             
             % Показываем сообщение об успехе
-            msgbox('Settings applied and saved to current project successfully!', 'Success', 'help');
+            fprintf('Settings applied and saved to current project successfully!\n');
             
         catch ME
-            errordlg(['Error applying and saving settings: ' ME.message], 'Error');
+            fprintf('Error applying and saving settings: %s\n', ME.message);
         end
     end
     
@@ -397,12 +512,18 @@ function groupSettingsEditor()
             % numChannels и Fs уже объявлены в основной функции
             [newFs_def, shiftCoeff_def, time_back_def, time_forward_def, stim_offset_def] = setDefaultGroupSettings(numChannels, Fs);
             
+            % Сбрасываем art_rem_window_ms к значению по умолчанию
+            art_rem_window_ms_def = 0;
+            
             % Обновляем поля в редакторе
             set(newFsEdit, 'String', num2str(newFs_def));
             set(shiftCoeffEdit, 'String', num2str(shiftCoeff_def));
             set(timeBackEdit, 'String', num2str(time_back_def * timeUnitFactor));
             set(timeForwardEdit, 'String', num2str(time_forward_def * timeUnitFactor));
             set(stimOffsetEdit, 'String', num2str(stim_offset_def * timeUnitFactor));
+            set(chkArtifactRemoval, 'Value', false);
+            set(artWindowEdit, 'String', '0');
+            set(artWindowEdit, 'Enable', 'off');
             
             % Обновляем глобальные переменные
             newFs = newFs_def;
@@ -410,12 +531,13 @@ function groupSettingsEditor()
             time_back = time_back_def;
             time_forward = time_forward_def;
             stim_offset = stim_offset_def;
+            art_rem_window_ms = art_rem_window_ms_def;
             
             % Применяем сдвиг времен стимулов
             applyStimulusOffset();
             
             % Обновляем UI элементы в основном окне
-            mainFig = findobj('Tag', 'EasyViewer');
+            mainFig = findobj('Tag', 'EasyViwerFigure');
             if ~isempty(mainFig)
                 % Обновляем поля ввода временных окон
                 timeBackEdit_main = findobj(mainFig, 'Tag', 'timeBackEdit');
@@ -441,6 +563,19 @@ function groupSettingsEditor()
                 end
             end
             
+            % Сохраняем art_rem_window_ms в глобальные настройки
+            try
+                if exist(SettingsFilepath, 'file')
+                    save(SettingsFilepath, 'art_rem_window_ms', '-append');
+                else
+                    % Если файл не существует, создаем его с базовыми настройками
+                    initializeDefaultSettings();
+                    save(SettingsFilepath, 'art_rem_window_ms', '-append');
+                end
+            catch ME
+                warning('Error saving art_rem_window_ms to global settings: %s', ME.message);
+            end
+            
             % Обновляем основной интерфейс
             updateMainInterface();
             
@@ -456,7 +591,7 @@ function groupSettingsEditor()
                 warning('Could not update analysis plot: %s', ME.message);
             end
             
-            msgbox('Settings reset to default values', 'Reset Complete', 'help');
+            fprintf('Settings reset to default values\n');
         end
     end
     
@@ -504,6 +639,82 @@ function groupSettingsEditor()
             end
             
             disp(['Normalized stimulus times: first stimulus at ' num2str(stims(1)) ' seconds']);
+        end
+    end
+    
+    function toggleArtifactRemoval(hObject, ~)
+        % Включает/выключает удаление артефактов
+        if hObject.Value
+            set(artWindowEdit, 'Enable', 'on');
+        else
+            set(artWindowEdit, 'Enable', 'off');
+            set(artWindowEdit, 'String', '0');
+        end
+    end
+    
+    function setArtRemWindow(hObject, ~)
+        % Устанавливает размер окна удаления артефактов
+        art_rem_window_ms = str2double(hObject.String) / timeUnitFactor;
+    end
+    
+    function changeTimeUnit(src, ~)
+        % Изменяет единицы времени для всех временных параметров
+        selectedUnit = src.String{src.Value};
+        switch selectedUnit
+            case 'ms'
+                timeUnitFactor = 1000; % секунды в миллисекунды
+            case 's'
+                timeUnitFactor = 1; % секунды
+            case 'min'
+                timeUnitFactor = 1/60; % секунды в минуты
+        end
+        
+        % Обновляем отображение всех полей времени
+        set(timeBackEdit, 'String', num2str(time_back * timeUnitFactor));
+        set(timeForwardEdit, 'String', num2str(time_forward * timeUnitFactor));
+        set(stimOffsetEdit, 'String', num2str(stim_offset * timeUnitFactor));
+        set(artWindowEdit, 'String', num2str(art_rem_window_ms * timeUnitFactor));
+        
+        % Обновляем подписи
+        timeBackText = findobj(fig, 'String', 'Before (');
+        if ~isempty(timeBackText)
+            set(timeBackText, 'String', ['Before (' selectedUnit '):']);
+        end
+        
+        timeForwardText = findobj(fig, 'String', 'After (');
+        if ~isempty(timeForwardText)
+            set(timeForwardText, 'String', ['After (' selectedUnit '):']);
+        end
+        
+        stimOffsetText = findobj(fig, 'String', 'Stimulus Offset (');
+        if ~isempty(stimOffsetText)
+            set(stimOffsetText, 'String', ['Stimulus Offset (' selectedUnit '):']);
+        end
+        
+        artWindowText = findobj(fig, 'String', 'Window size (');
+        if ~isempty(artWindowText)
+            set(artWindowText, 'String', ['Window size (' selectedUnit '):']);
+        end
+        
+        % Сохраняем изменения в глобальные настройки
+        try
+            if exist(SettingsFilepath, 'file')
+                save(SettingsFilepath, 'selectedUnit', 'timeUnitFactor', '-append');
+            else
+                initializeDefaultSettings();
+                save(SettingsFilepath, 'selectedUnit', 'timeUnitFactor', '-append');
+            end
+        catch ME
+            warning('Error saving time unit settings: %s', ME.message);
+        end
+    end
+    
+    function str = bool2str(bool)
+        % Конвертирует логическое значение в строку для Enable
+        if bool
+            str = 'on';
+        else
+            str = 'off';
         end
     end
 end
