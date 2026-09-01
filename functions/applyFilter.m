@@ -3,6 +3,11 @@ function filteredData = applyFilter(data, filterSettings, Fs)
 % filterSettings — filterType, freqLow/freqHigh, order, smoothSpan, smoothMethod
 % Fs — частота дискретизации
 
+if evProcessSignalEnabled()
+    filteredData = applyFilterMex(data, filterSettings, Fs);
+    return;
+end
+
 filteredData = zeros(size(data));
 freqFilterOn = ~isfield(filterSettings, 'filterEnabled') || filterSettings.filterEnabled;
 
@@ -10,16 +15,16 @@ if freqFilterOn
     order = filterSettings.order;
     switch filterSettings.filterType
         case 'lowpass'
-            [b, a] = butter(order, filterSettings.freqHigh/(Fs/2), 'low');
+            [b, a] = butter(order, filterSettings.freqHigh / (Fs / 2), 'low');
         case 'highpass'
-            [b, a] = butter(order, filterSettings.freqLow/(Fs/2), 'high');
+            [b, a] = butter(order, filterSettings.freqLow / (Fs / 2), 'high');
         case 'bandpass'
-            [b, a] = butter(order, [filterSettings.freqLow filterSettings.freqHigh]/(Fs/2), 'bandpass');
+            [b, a] = butter(order, [filterSettings.freqLow filterSettings.freqHigh] / (Fs / 2), 'bandpass');
     end
     reflectionLength = round(size(data, 1) * 0.10);
     reflected = [flipud(data(1:reflectionLength, :)); data; flipud(data(end-reflectionLength+1:end, :))];
     filteredReflected = filtfilt(b, a, double(reflected));
-    filteredData = filteredReflected(reflectionLength+1:end-reflectionLength, :);
+    filteredData = filteredReflected(reflectionLength + 1:end-reflectionLength, :);
 else
     filteredData = data;
 end
