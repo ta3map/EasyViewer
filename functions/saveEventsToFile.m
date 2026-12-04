@@ -48,6 +48,12 @@ function saveEventsToFile(events, time, matFilePath, varargin)
     
     parse(p, varargin{:});
     params = p.Results;
+
+    % In-memory event channels are session-ordered. The .ev file stores
+    % physical file columns.
+    if ~isempty(params.event_channels)
+        params.event_channels = sessionToFileChannel(params.event_channels);
+    end
     
     % Инициализация waitbar
     wb = waitbar(0, 'Preparing to save events...', 'Name', 'Saving Events');

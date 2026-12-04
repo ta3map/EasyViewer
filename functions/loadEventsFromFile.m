@@ -113,6 +113,9 @@ function loadEventsFromFile(filepath, options)
         elseif isfield(loadedData.manlDet, 'ch')
             loadedChannels = [loadedData.manlDet.ch]';
         end
+        if ~isempty(loadedChannels)
+            loadedChannels = fileToSessionChannel(loadedChannels);
+        end
 
         loadedWidths = [];
         if isfield(loadedData.manlDet, 'width')

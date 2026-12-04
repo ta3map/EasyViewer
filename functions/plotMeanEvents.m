@@ -8,7 +8,6 @@ function [f, calculation_result] = plotMeanEvents(params)
         sourceType = 'events'; % обратная совместимость
     end
     meanWindow = params.meanWindow;
-    hd = params.hd;
     channelSettings = params.channelSettings;
     Fs = params.Fs;
     time = params.time;
@@ -60,8 +59,10 @@ function [f, calculation_result] = plotMeanEvents(params)
         baselineEnabled = logical(params.baselineEnabled);
     end
     
-    % Получение данных событий и настроек каналов
-    ch_labels = hd.recChNames(:);
+    % Получение данных событий и настроек каналов.
+    % channelSettings is in session order and is the single source of truth
+    % for channel names after a reorder.
+    ch_labels = channelSettings(:, 1);
 
     activeChannels = find([channelSettings{:, 2}]); % Индексы активных каналов
     scalingCoefficients = [channelSettings{:, 3}]; % Масштабирующие коэффициенты

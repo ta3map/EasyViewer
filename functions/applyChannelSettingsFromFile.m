@@ -84,6 +84,14 @@ function applied = applyChannelSettingsFromFile(settingsPath, numChannels)
     end
     if isfield(loadedSettings, 'meanControlsState') && isstruct(loadedSettings.meanControlsState)
         meanControlsState = loadedSettings.meanControlsState;
+        modeNames = {'mua', 'csd'};
+        for iMode = 1:numel(modeNames)
+            if isfield(meanControlsState, modeNames{iMode}) && isstruct(meanControlsState.(modeNames{iMode}))
+                meanControlsState.(modeNames{iMode}) = normalizeMeanControlsState( ...
+                    meanControlsState.(modeNames{iMode}), ...
+                    max(abs([-time_back, time_forward])));
+            end
+        end
     end
     if isfield(loadedSettings, 'axes_background_color') && ~isempty(loadedSettings.axes_background_color)
         axes_background_color = loadedSettings.axes_background_color;
@@ -117,6 +125,16 @@ function applied = applyChannelSettingsFromFile(settingsPath, numChannels)
     end
     if isfield(loadedSettings, 'autodetection_settings') && isstruct(loadedSettings.autodetection_settings)
         autodetection_settings = loadedSettings.autodetection_settings;
+        if ~isfield(autodetection_settings, 'ChannelIndexSpace') ...
+                || ~strcmpi(char(autodetection_settings.ChannelIndexSpace), 'session')
+            if isfield(autodetection_settings, 'MainChannel')
+                autodetection_settings.MainChannel = fileToSessionChannel(round(double(autodetection_settings.MainChannel)));
+            end
+            if isfield(autodetection_settings, 'SubtractChannel')
+                autodetection_settings.SubtractChannel = fileToSessionChannel(round(double(autodetection_settings.SubtractChannel)));
+            end
+            autodetection_settings.ChannelIndexSpace = 'session';
+        end
     end
 
     zavSessionSettingsPath = settingsPath;

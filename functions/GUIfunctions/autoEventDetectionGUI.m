@@ -13,6 +13,7 @@ function autoEventDetectionGUI()
     global wb
     global autodetection_settings
     global autoDetectionAccum
+    global channelNames
 
     settings = [];
     if ~isempty(matFilePath)
@@ -29,6 +30,15 @@ function autoEventDetectionGUI()
         settings = autodetection_settings;
     end
     if ~isempty(settings)
+        if ~isfield(settings, 'ChannelIndexSpace') || ~strcmpi(char(settings.ChannelIndexSpace), 'session')
+            if isfield(settings, 'MainChannel')
+                settings.MainChannel = fileToSessionChannel(round(double(settings.MainChannel)));
+            end
+            if isfield(settings, 'SubtractChannel')
+                settings.SubtractChannel = fileToSessionChannel(round(double(settings.SubtractChannel)));
+            end
+            settings.ChannelIndexSpace = 'session';
+        end
         autodetection_settings = settings;
     end
     
@@ -77,10 +87,10 @@ function autoEventDetectionGUI()
 
     % Основной канал и опция вычитания другого канала
     uicontrol(detectionFig, 'Style', 'text', 'Position', getElementPosition('chPosText'), 'String', 'Channel:', 'Tag', 'chPosText');
-    hMainChannel = uicontrol(detectionFig, 'Style', 'popupmenu', 'Position', getElementPosition('chPos'), 'String', hd.recChNames, 'Callback', @mainChannelCallback, 'Tag', 'chPos');
+    hMainChannel = uicontrol(detectionFig, 'Style', 'popupmenu', 'Position', getElementPosition('chPos'), 'String', channelNames, 'Callback', @mainChannelCallback, 'Tag', 'chPos');
     hSubtractChannelCheck = uicontrol(detectionFig, 'Style', 'checkbox', 'Position', getElementPosition('subtractChannelCheckbox'), 'String', 'Subtract another channel', 'Value', 0, 'Callback', @detectionControlsCallback, 'Tag', 'subtractChannelCheckbox');
     hChNeg_text = uicontrol(detectionFig, 'Style', 'text', 'Position', getElementPosition('chNegText'), 'String', 'Channel to subtract:', 'Tag', 'chNegText', 'Visible', 'off');
-    hSubtractChannel = uicontrol(detectionFig, 'Style', 'popupmenu', 'Position', getElementPosition('chNeg'), 'String', hd.recChNames, 'Callback', @detectionControlsCallback, 'Tag', 'chNeg', 'Visible', 'off');
+    hSubtractChannel = uicontrol(detectionFig, 'Style', 'popupmenu', 'Position', getElementPosition('chNeg'), 'String', channelNames, 'Callback', @detectionControlsCallback, 'Tag', 'chNeg', 'Visible', 'off');
     
     % Окошко для ввода минимальной высоты пика
     hMinPeakProminence_text = uicontrol(detectionFig, 'Style', 'text', 'Position', getElementPosition('minPeakProminenceText'), 'String', 'Threshold:', 'Tag', 'minPeakProminenceText');
@@ -136,7 +146,7 @@ function autoEventDetectionGUI()
     
     % Инициализация значений из настроек (без колбэков — иначе autoThreshold затирает порог)
     set([hDetectionType, hMainChannel, hSubtractChannelCheck, hSubtractChannel, hUseTimeRange], 'Callback', []);
-    nCh = numel(hd.recChNames);
+    nCh = numel(channelNames);
     validMode = ~isempty(settings) && isfield(settings, 'PolarityIndex') && isfield(settings, 'MainChannel') && ...
         isfield(settings, 'SubtractChannelEnabled') && isfield(settings, 'SubtractChannel');
     if validMode
@@ -351,7 +361,7 @@ function autoEventDetectionGUI()
         mainCh = get(hMainChannel, 'Value');
         subtractOn = get(hSubtractChannelCheck, 'Value');
         subtractCh = get(hSubtractChannel, 'Value');
-        nCh = numel(hd.recChNames);
+        nCh = numel(channelNames);
         mainCh = min(max(mainCh, 1), nCh);
         subtractCh = min(max(subtractCh, 1), nCh);
         if polarityIdx == 1
@@ -1126,6 +1136,7 @@ function saveSettings(plotSnapshot)
     settings.MainChannel = get(hMainChannel, 'Value');
     settings.SubtractChannelEnabled = get(hSubtractChannelCheck, 'Value');
     settings.SubtractChannel = get(hSubtractChannel, 'Value');
+    settings.ChannelIndexSpace = 'session';
     settings.MinPeakDistance = str2double(get(hMinPeakDistance, 'String')) / timeUnitFactor;
     settings.MaxPeakWidth = str2double(get(hMaxPeakWidth, 'String')) / timeUnitFactor;
     settings.SearchAroundStimuli = get(hSearchAroundStimuli, 'Value');

@@ -10,7 +10,7 @@ function block = readLfpFileColumns(lfp_file, rowStart, rowEnd, fileCols)
         return
     end
     d = diff(fileCols);
-    if all(d == d(1))
+    if ~isempty(d) && all(d == d(1)) && d(1) > 0
         block = lfp_file.lfp(rows, fileCols(1):d(1):fileCols(end));
         return
     end

@@ -3,7 +3,7 @@ function sig = buildViewerPlotDataSignature(plot_time_interval)
 
 global chosen_time_interval time_back ch_inxs m_coef mean_group_ch Fs newFs
 global filterSettings filter_avaliable baseline_subtract_available
-global art_rem_settings visualSettings stims matFilePath
+global art_rem_settings visualSettings stims matFilePath channelFileOrder
 
 if nargin < 1 || isempty(plot_time_interval)
     plot_time_interval = chosen_time_interval;
@@ -14,6 +14,7 @@ sig = struct();
 sig.matFilePath = char(string(matFilePath));
 sig.plot_time_interval = plot_time_interval(:)';
 sig.ch_inxs = ch_inxs(:)';
+sig.channelFileOrder = channelFileOrder(:)';
 sig.m_coef = m_coef(:)';
 sig.mean_group_ch = logical(mean_group_ch(:));
 sig.Fs = Fs;

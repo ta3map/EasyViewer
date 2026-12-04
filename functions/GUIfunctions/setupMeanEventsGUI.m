@@ -1,6 +1,6 @@
 function [wasApplied, sourceType, meanOpts] = setupMeanEventsGUI(config)
 global visualSettings shiftCoeff meanControlsState
-global time_back time_forward timeUnitFactor
+global time_back time_forward timeUnitFactor Fs channelEnabled
 global csd_split_by_channel_gaps csd_contrast_coef csd_contrast_is_display
 
 if nargin < 1 || ~isstruct(config)
@@ -42,16 +42,16 @@ if isempty(sourceItems)
     return
 end
 
-defaultXlims = [-time_back, time_forward] * timeUnitFactor;
-if numel(defaultXlims) ~= 2 || defaultXlims(1) >= defaultXlims(2)
-    defaultXlims = [-1, 1];
+defaultXlimsSec = [-time_back, time_forward];
+if numel(defaultXlimsSec) ~= 2 || defaultXlimsSec(1) >= defaultXlimsSec(2)
+    defaultXlimsSec = [-0.5, 0.5];
 end
 
 initialState = struct( ...
-    'xLim', defaultXlims, ...
+    'xLimSec', defaultXlimsSec, ...
     'contrastPercent', normalizeCsdContrastCoef(csd_contrast_coef), ...
     'hpCutoffHz', 100, ...
-    'baselineBoundary', defaultXlims(1) / 2, ...
+    'baselineBoundarySec', defaultXlimsSec(1) / 2, ...
     'hpFilterEnabled', true, ...
     'baselineEnabled', true, ...
     'muaWhiteTraces', true, ...
@@ -103,16 +103,22 @@ if initialShowCsd
     modeKey = 'csd';
 end
 if isstruct(meanControlsState) && isfield(meanControlsState, modeKey) && isstruct(meanControlsState.(modeKey))
-    initialState = mergeState(initialState, meanControlsState.(modeKey));
+    savedState = normalizeMeanControlsState(meanControlsState.(modeKey), ...
+        max(abs(defaultXlimsSec)), timeUnitFactor);
+    initialState = mergeState(initialState, savedState);
 end
 initialState.contrastPercent = normalizeCsdContrastCoef(csd_contrast_coef);
 
-if isfield(initialState, 'xLim') && isnumeric(initialState.xLim) && numel(initialState.xLim) == 2
-    if initialState.xLim(1) >= initialState.xLim(2)
-        initialState.xLim = defaultXlims;
+if isfield(initialState, 'xLimSec') && isnumeric(initialState.xLimSec) && numel(initialState.xLimSec) == 2
+    if initialState.xLimSec(1) >= initialState.xLimSec(2)
+        initialState.xLimSec = defaultXlimsSec;
     end
 else
-    initialState.xLim = defaultXlims;
+    initialState.xLimSec = defaultXlimsSec;
+end
+if ~isfield(initialState, 'baselineBoundarySec') || ~isnumeric(initialState.baselineBoundarySec) ...
+        || ~isscalar(initialState.baselineBoundarySec)
+    initialState.baselineBoundarySec = defaultXlimsSec(1) / 2;
 end
 
 figurePos = [120, 120, 620, 460];
@@ -165,11 +171,11 @@ rangeHintLabel = uicontrol('Parent', renderPanel, 'Style', 'text', ...
 uicontrol('Parent', renderPanel, 'Style', 'text', 'String', 'X min', ...
     'Position', [12, 52, 60, 18], 'HorizontalAlignment', 'left');
 xMinEdit = uicontrol('Parent', renderPanel, 'Style', 'edit', 'BackgroundColor', 'white', ...
-    'String', num2str(initialState.xLim(1), '%.6g'), 'Position', [62, 50, 92, 22]);
+    'String', num2str(initialState.xLimSec(1) * timeUnitFactor, '%.6g'), 'Position', [62, 50, 92, 22]);
 uicontrol('Parent', renderPanel, 'Style', 'text', 'String', 'X max', ...
     'Position', [162, 52, 60, 18], 'HorizontalAlignment', 'left');
 xMaxEdit = uicontrol('Parent', renderPanel, 'Style', 'edit', 'BackgroundColor', 'white', ...
-    'String', num2str(initialState.xLim(2), '%.6g'), 'Position', [212, 50, 62, 22]);
+    'String', num2str(initialState.xLimSec(2) * timeUnitFactor, '%.6g'), 'Position', [212, 50, 62, 22]);
 removeBaselineCheckbox = uicontrol('Parent', renderPanel, 'Style', 'checkbox', 'String', 'Remove baseline', ...
     'Position', [12, 22, 122, 22], 'Value', double(initialRemoveBaseline));
 muaWhiteCheckbox = uicontrol('Parent', renderPanel, 'Style', 'checkbox', 'String', 'MUA white traces', ...
@@ -186,7 +192,7 @@ baselineEnabledCheckbox = uicontrol('Parent', preCsdPanel, 'Style', 'checkbox', 
     'String', 'Baseline to', 'Position', [290, 130, 90, 24], ...
     'Value', double(logical(initialState.baselineEnabled)));
 baselineEdit = uicontrol('Parent', preCsdPanel, 'Style', 'edit', 'BackgroundColor', 'white', ...
-    'String', num2str(initialState.baselineBoundary, '%.6g'), 'Position', [382, 130, 75, 24]);
+    'String', num2str(initialState.baselineBoundarySec * timeUnitFactor, '%.6g'), 'Position', [382, 130, 75, 24]);
 uicontrol('Parent', preCsdPanel, 'Style', 'text', 'String', 'Smooth', ...
     'Position', [12, 92, 70, 20], 'HorizontalAlignment', 'left');
 smoothEdit = uicontrol('Parent', preCsdPanel, 'Style', 'edit', 'BackgroundColor', 'white', ...
@@ -260,6 +266,19 @@ uiwait(fig);
             errordlg('X min must be less than X max.', 'Mean Parameters', 'modal');
             return
         end
+
+        xLimitsSec = [xMinVal, xMaxVal] / timeUnitFactor;
+        baselineBoundarySec = baselineVal / timeUnitFactor;
+        meanWindowSec = max(abs(xLimitsSec)) * 2;
+        if ~isempty(Fs) && Fs > 0 && round(meanWindowSec * Fs) < 2
+            errordlg(sprintf(['Mean window is shorter than two samples (%.6g s at %g Hz). ' ...
+                'Increase X range.'], meanWindowSec, Fs), 'Mean Parameters', 'modal');
+            return
+        end
+        if showCsdVal && ~isempty(channelEnabled) && nnz(channelEnabled) < 4
+            errordlg('CSD requires at least 4 enabled channels.', 'Mean Parameters', 'modal');
+            return
+        end
         selectedCount = sourceCount(sourceType);
         rangeMin = 1;
         rangeMax = max(1, selectedCount);
@@ -293,9 +312,9 @@ uiwait(fig);
         meanOpts.show_spikes = showMuaVal;
         meanOpts.show_CSD = showCsdVal;
         meanOpts.shiftCoeff = shiftVal;
-        meanOpts.xLimits = [xMinVal, xMaxVal];
+        meanOpts.xLimitsSec = xLimitsSec;
         meanOpts.csd_hp_cutoff_hz = hpVal;
-        meanOpts.csd_baseline_boundary = baselineVal;
+        meanOpts.csd_baseline_boundary_sec = baselineBoundarySec;
         meanOpts.hpFilterEnabled = hpEnabledVal;
         meanOpts.baselineEnabled = baselineEnabledVal;
         meanOpts.heatmapSmoothSigma = smoothVal;
@@ -315,10 +334,11 @@ uiwait(fig);
             modeKey = 'csd';
         end
         meanControlsState.(modeKey) = struct( ...
+            'schemaVersion', 2, ...
             'contrastPercent', contrastVal, ...
             'hpCutoffHz', hpVal, ...
-            'baselineBoundary', baselineVal, ...
-            'xLim', [xMinVal, xMaxVal], ...
+            'baselineBoundarySec', baselineBoundarySec, ...
+            'xLimSec', xLimitsSec, ...
             'hpFilterEnabled', hpEnabledVal, ...
             'baselineEnabled', baselineEnabledVal, ...
             'muaWhiteTraces', muaWhiteVal, ...
