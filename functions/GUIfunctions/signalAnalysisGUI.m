@@ -219,9 +219,9 @@ function signalAnalysisGUI(editMode)
     uicontrol(signalFig, 'Style', 'text', 'Position', getElementPosition('channel_label'), ...
         'String', 'Channel:', 'HorizontalAlignment', 'left', 'Tag', 'channel_label');
     
-    % Проверяем корректность hd.recChNames для popup
-    if isfield(hd, 'recChNames') && iscell(hd.recChNames) && ~isempty(hd.recChNames)
-        channel_names_for_popup = hd.recChNames;
+    % Popup lists channels in session order (same order as the viewer).
+    if iscell(channelNames) && ~isempty(channelNames)
+        channel_names_for_popup = channelNames;
     else
         channel_names_for_popup = {'Ch1'};
     end
@@ -711,10 +711,11 @@ updateCursorEditFields();
         % Сохраняем выбранный канал в глобальные настройки
         try
             analysis_selected_channel = slope_measurement_settings.channel;
+            analysis_selected_channel_space = 'session';
             if exist(SettingsFilepath, 'file')
-                save(SettingsFilepath, 'analysis_selected_channel', '-append');
+                save(SettingsFilepath, 'analysis_selected_channel', 'analysis_selected_channel_space', '-append');
             else
-                save(SettingsFilepath, 'analysis_selected_channel');
+                save(SettingsFilepath, 'analysis_selected_channel', 'analysis_selected_channel_space');
             end
         catch
             % Игнорируем ошибки сохранения
@@ -1353,7 +1354,7 @@ updateCursorEditFields();
             titleStr = {['File: ' matFileName], 'Mean Signal (Average of All Results)'};
         else
             selected_channel = slope_measurement_settings.channel;
-            titleStr = {['File: ' matFileName], ['Channel: ' hd.recChNames{selected_channel}]};
+            titleStr = {['File: ' matFileName], ['Channel: ' channelNames{selected_channel}]};
         end
         hTitle = get(hPlotAxes, 'Title');
         if ~isequal(get(hTitle, 'String'), titleStr)
@@ -1541,13 +1542,16 @@ updateCursorEditFields();
             
             % Сохраняем активный канал
             loadedSettings.analysis_selected_channel = slope_measurement_settings.channel;
+            loadedSettings.analysis_selected_channel_space = 'session';
             
             % Сохраняем обновленные настройки
             % Используем -append чтобы не перезаписывать существующие настройки
             if exist(SettingsFilepath, 'file')
-                save(SettingsFilepath, '-struct', 'loadedSettings', 'cursor_positions', 'analysis_selected_channel', '-append');
+                save(SettingsFilepath, '-struct', 'loadedSettings', 'cursor_positions', ...
+                    'analysis_selected_channel', 'analysis_selected_channel_space', '-append');
             else
-                save(SettingsFilepath, '-struct', 'loadedSettings', 'cursor_positions', 'analysis_selected_channel');
+                save(SettingsFilepath, '-struct', 'loadedSettings', 'cursor_positions', ...
+                    'analysis_selected_channel', 'analysis_selected_channel_space');
             end
             
     
@@ -2979,15 +2983,19 @@ updateCursorEditFields();
                 loadedSettings = load(SettingsFilepath, '-mat');
                 if isfield(loadedSettings, 'analysis_selected_channel')
                     saved_channel = loadedSettings.analysis_selected_channel;
+                    if ~isfield(loadedSettings, 'analysis_selected_channel_space') ...
+                            || ~strcmpi(char(loadedSettings.analysis_selected_channel_space), 'session')
+                        saved_channel = fileToSessionChannel(round(double(saved_channel)));
+                    end
                 end
             end
         catch
         end
         
         if exist('hChannelPopup', 'var') && ishandle(hChannelPopup)
-            if isfield(hd, 'recChNames') && iscell(hd.recChNames) && ~isempty(hd.recChNames)
-                saved_channel = min(max(1, saved_channel), length(hd.recChNames));
-                set(hChannelPopup, 'String', hd.recChNames, 'Value', saved_channel);
+            if iscell(channelNames) && ~isempty(channelNames)
+                saved_channel = min(max(1, saved_channel), length(channelNames));
+                set(hChannelPopup, 'String', channelNames, 'Value', saved_channel);
                 slope_measurement_settings.channel = saved_channel;
             else
                 set(hChannelPopup, 'String', {'Ch1'}, 'Value', 1);

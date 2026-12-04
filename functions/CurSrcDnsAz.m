@@ -1,46 +1,46 @@
 function [csd, newtrange, newchrange] = CurSrcDnsAz(eeg, varargin)
     
 if size(eeg, 2) < 4
-     fprintf('Error: At least 4 channels are required to compute CSD.\n');
-else
-    method = 1;
-    % Input parameters parsing and setting defaults
-    [trange, ~, chnum, chanrange, samplerate, step, ~] = ...
-        DefaultArgsAz(varargin, {[], 'c', size(eeg,2), 1:size(eeg,2), 1e3, 1, []});
-    
-    % Ensure eeg is channels x time
-    if size(eeg,1) < size(eeg,2)
-        eeg = eeg';
-    end
-
-    % For 3D data, take the squeeze of the second dimension
-    if length(size(eeg)) == 3
-        eeg = sq(eeg); 
-    end 
-
-    % Set time range if not specified
-    if isempty(trange)
-        trange = (1:size(eeg,1)) / (samplerate/1000);
-    end
-    
-    % Subtract the mean from each channel
-    csd = eeg - repmat(mean(eeg), size(eeg,1), 1);
-
-    % Calculate CSD
-    if method == 1
-        csd = -diff(csd, 2, 2);
-    else
-        ch = step+1 : chnum-step;
-        csd = (csd(:,ch+step) - 2*csd(:,ch) + csd(:,ch-step)) / step^2;
-        csd = -csd;  % Negate to conform to convention
-    end
-
-    % Interpolate the CSD for better visualization
-    csd = interp2(csd, 3, 'linear');
-    newtrange = linspace(trange(1), trange(end), size(csd, 1))';
-    newchrange = linspace(chanrange(2), chanrange(end), size(csd, 2))';
-
+    error('CurSrcDnsAz:tooFewChannels', ...
+        'CSD requires at least 4 channels; got %d.', size(eeg, 2));
 end
+if size(eeg, 1) < 2
+    error('CurSrcDnsAz:tooFewSamples', ...
+        'CSD requires at least 2 time samples; got %d.', size(eeg, 1));
+end
+method = 1;
+% Input parameters parsing and setting defaults
+[trange, ~, chnum, chanrange, samplerate, step, ~] = ...
+    DefaultArgsAz(varargin, {[], 'c', size(eeg,2), 1:size(eeg,2), 1e3, 1, []});
+
+% Input contract: eeg is time x channels.
+
+% For 3D data, take the squeeze of the second dimension
+if length(size(eeg)) == 3
+    eeg = sq(eeg);
+end
+
+% Set time range if not specified
+if isempty(trange)
+    trange = (1:size(eeg,1)) / (samplerate/1000);
+end
+
+% Subtract the mean from each channel
+csd = eeg - repmat(mean(eeg), size(eeg,1), 1);
+
+% Calculate CSD
+if method == 1
+    csd = -diff(csd, 2, 2);
+else
+    ch = step+1 : chnum-step;
+    csd = (csd(:,ch+step) - 2*csd(:,ch) + csd(:,ch-step)) / step^2;
+    csd = -csd;  % Negate to conform to convention
+end
+
+% Interpolate the CSD for better visualization
+csd = interp2(csd, 3, 'linear');
+newtrange = linspace(trange(1), trange(end), size(csd, 1))';
+newchrange = linspace(chanrange(2), chanrange(end), size(csd, 2))';
 
 end
 

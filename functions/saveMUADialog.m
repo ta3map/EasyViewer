@@ -1,6 +1,10 @@
 function saveMUADialog(spks, hd, matFilePath, events, lfpVar, std_coef, Fs, time, matFileName, autodetection_settings, add_event_settings, EV_version, eventsFilePath, sourceFilePath)
+    global channelNames
+
     channel_names = {};
-    if isstruct(hd) && isfield(hd, 'recChNames') && ~isempty(hd.recChNames)
+    if iscell(channelNames) && numel(channelNames) == numel(spks)
+        channel_names = channelNames(:)';
+    elseif isstruct(hd) && isfield(hd, 'recChNames') && ~isempty(hd.recChNames)
         if iscell(hd.recChNames)
             channel_names = hd.recChNames(:)';
         else

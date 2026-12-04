@@ -99,17 +99,24 @@ else
     tiledCols = 1;
 end
 % Определяем временное окно для усреднения на основе xLimits
-if isfield(opts, 'meanWindow')
-    params.meanWindow = opts.meanWindow;
-elseif isfield(opts, 'xLimits') && ~isempty(opts.xLimits)
-    % Если заданы xLimits, вычисляем окно из них (xLimits в масштабированных единицах)
-    % Переводим в секунды и берем максимальное расстояние от нуля
-    xLimitsSeconds = opts.xLimits / timeUnitFactor;
-    params.meanWindow = max(abs(xLimitsSeconds(1)), abs(xLimitsSeconds(2))) * 2;
+if isfield(opts, 'meanWindow') && ~isempty(opts.meanWindow)
+    params.meanWindow = double(opts.meanWindow);
+elseif isfield(opts, 'xLimitsSec') && numel(opts.xLimitsSec) == 2
+    xLimitsSec = double(opts.xLimitsSec(:)');
+    params.meanWindow = max(abs(xLimitsSec)) * 2;
 else
-    params.meanWindow = 2; % значение по умолчанию
+    xLimitsSec = [-time_back, time_forward];
+    params.meanWindow = max(abs(xLimitsSec)) * 2;
+end
+if ~isfinite(params.meanWindow) || params.meanWindow <= 0
+    error('calculateAndPlotMeanEvents:invalidWindow', 'Mean window must be a positive number of seconds.');
+end
+if ~isempty(Fs) && Fs > 0 && round(params.meanWindow * Fs) < 2
+    error('calculateAndPlotMeanEvents:windowTooShort', ...
+        'Mean window %.6g s contains fewer than two samples at %g Hz.', params.meanWindow, Fs);
 end
 params.hd = hd;
+params.sourceType = sourceType;
 params.channelSettings = channelSettings;
 params.Fs = Fs;
 params.lfp_file = lfp_file;
@@ -169,10 +176,13 @@ if isfield(opts, 'autoScale')
 else
     params.autoScale = false;
 end
-if isfield(opts, 'xLimits')
-    params.customXLimits = opts.xLimits;
+if isfield(opts, 'xLimitsSec') && numel(opts.xLimitsSec) == 2
+    xLimitsSec = double(opts.xLimitsSec(:)');
+    params.customXLimits = xLimitsSec * timeUnitFactor;
+    params.customXLimitsSec = xLimitsSec;
 else
     params.customXLimits = [];
+    params.customXLimitsSec = [];
 end
 if isfield(opts, 'showOriginalTraces')
     params.showOriginalTraces = logical(opts.showOriginalTraces);
@@ -197,14 +207,16 @@ if isfield(opts, 'csd_hp_cutoff_hz')
 else
     params.csd_hp_cutoff_hz = 100;
 end
-if isfield(opts, 'csd_baseline_boundary')
-    params.csd_baseline_boundary = double(opts.csd_baseline_boundary);
+if isfield(opts, 'csd_baseline_boundary_sec') && isscalar(opts.csd_baseline_boundary_sec)
+    params.csd_baseline_boundary_sec = double(opts.csd_baseline_boundary_sec);
+    params.csd_baseline_boundary = params.csd_baseline_boundary_sec * timeUnitFactor;
 else
     if ~isempty(params.customXLimits) && numel(params.customXLimits) == 2
         params.csd_baseline_boundary = params.customXLimits(1) / 2;
     else
         params.csd_baseline_boundary = (-time_back * timeUnitFactor) / 2;
     end
+    params.csd_baseline_boundary_sec = params.csd_baseline_boundary / timeUnitFactor;
 end
 if isfield(opts, 'hpFilterEnabled')
     params.hpFilterEnabled = logical(opts.hpFilterEnabled);
@@ -363,6 +375,7 @@ else
 end
 xlim(Xlims)
 calculationResultOut.xLimits = Xlims;
+calculationResultOut.xLimitsSec = Xlims / timeUnitFactor;
 
 if ~buildFigure
     close(figureHandleOut);
@@ -1226,6 +1239,7 @@ if isempty(mainAxes) || ~isgraphics(mainAxes(1))
 end
 xlim(mainAxes(1), currentXlims);
 calculationResultOut.xLimits = currentXlims;
+calculationResultOut.xLimitsSec = currentXlims / timeUnitFactor;
 end
 
 function refreshCsdWithPreprocessing()
@@ -1316,6 +1330,7 @@ ylim(mainAxLocal, currentYlim);
 hold(mainAxLocal, 'off');
 calculationResultOut.csd_hp_cutoff_hz = currentHpCutoff;
 calculationResultOut.csd_baseline_boundary = currentBaselineBoundary;
+calculationResultOut.csd_baseline_boundary_sec = currentBaselineBoundary / timeUnitFactor;
 calculationResultOut.hpFilterEnabled = hpFilterEnabled;
 calculationResultOut.baselineEnabled = baselineEnabled;
 applyXlimToAxes();
@@ -1523,11 +1538,14 @@ end
 if isfield(stateForMode, 'hpCutoffHz')
     currentHpCutoff = stateForMode.hpCutoffHz;
 end
-if isfield(stateForMode, 'baselineBoundary')
-    currentBaselineBoundary = stateForMode.baselineBoundary;
+stateForMode = normalizeMeanControlsState(stateForMode, ...
+    max(abs([-time_back, time_forward])), timeUnitFactor);
+if isfield(stateForMode, 'baselineBoundarySec') && isnumeric(stateForMode.baselineBoundarySec) ...
+        && isscalar(stateForMode.baselineBoundarySec)
+    currentBaselineBoundary = stateForMode.baselineBoundarySec * timeUnitFactor;
 end
-if isfield(stateForMode, 'xLim') && isnumeric(stateForMode.xLim) && numel(stateForMode.xLim) == 2
-    currentXlims = stateForMode.xLim(:).';
+if isfield(stateForMode, 'xLimSec') && isnumeric(stateForMode.xLimSec) && numel(stateForMode.xLimSec) == 2
+    currentXlims = stateForMode.xLimSec(:).' * timeUnitFactor;
 end
 if isfield(stateForMode, 'zLim') && isnumeric(stateForMode.zLim) && numel(stateForMode.zLim) == 2
     currentZlims = stateForMode.zLim(:).';
@@ -1550,8 +1568,8 @@ end
 if isfield(stateForMode, 'showSecondaryAxes')
     showSecondaryAxes = logical(stateForMode.showSecondaryAxes);
 end
-if isfield(opts, 'xLimits') && isnumeric(opts.xLimits) && numel(opts.xLimits) == 2
-    currentXlims = reshape(double(opts.xLimits), 1, 2);
+if isfield(opts, 'xLimitsSec') && isnumeric(opts.xLimitsSec) && numel(opts.xLimitsSec) == 2
+    currentXlims = reshape(double(opts.xLimitsSec), 1, 2) * timeUnitFactor;
 end
 if isfield(opts, 'zLimits') && isnumeric(opts.zLimits) && numel(opts.zLimits) == 2
     currentZlims = reshape(double(opts.zLimits), 1, 2);
@@ -1559,8 +1577,8 @@ end
 if isfield(opts, 'csd_hp_cutoff_hz')
     currentHpCutoff = double(opts.csd_hp_cutoff_hz);
 end
-if isfield(opts, 'csd_baseline_boundary')
-    currentBaselineBoundary = double(opts.csd_baseline_boundary);
+if isfield(opts, 'csd_baseline_boundary_sec') && isscalar(opts.csd_baseline_boundary_sec)
+    currentBaselineBoundary = double(opts.csd_baseline_boundary_sec) * timeUnitFactor;
 end
 if isfield(opts, 'hpFilterEnabled')
     hpFilterEnabled = logical(opts.hpFilterEnabled);
@@ -1599,10 +1617,11 @@ end
 function saveMeanControlsState()
 modeKey = currentMeanModeKey();
 stateForMode = struct( ...
+    'schemaVersion', 2, ...
     'contrastPercent', currentContrastPercent, ...
     'hpCutoffHz', currentHpCutoff, ...
-    'baselineBoundary', currentBaselineBoundary, ...
-    'xLim', currentXlims, ...
+    'baselineBoundarySec', currentBaselineBoundary / timeUnitFactor, ...
+    'xLimSec', currentXlims / timeUnitFactor, ...
     'zLim', currentZlims, ...
     'hpFilterEnabled', logical(hpFilterEnabled), ...
     'baselineEnabled', logical(baselineEnabled), ...

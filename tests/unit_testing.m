@@ -305,7 +305,7 @@ function cases = meanCaseList(cfg)
     catalog = {
         'mean_events_default',   'events',  struct('buildFigure', true)
         'mean_events_xLimits',   'events',  struct('buildFigure', true, ...
-            'xLimits', [-0.05, 0.2] * timeUnitFactor)
+            'xLimitsSec', [-0.05, 0.2])
         'mean_events_baseline',  'events',  struct('buildFigure', true, ...
             'removeBaseline', true, 'showOriginalTraces', true)
         'mean_csd_figure',       'events',  struct('buildFigure', true, 'show_CSD', true)

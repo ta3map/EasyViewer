@@ -17,6 +17,7 @@ function [csd_image, csd_t_range, csd_ch_range] = csdCalc(params)
     
     data = double(data_in_csd);
     time_res = time_in_csd;
+    nTime = size(data, 1);
     numCh = size(data, 2);
     
     splitByGaps = isfield(params, 'csd_split_by_channel_gaps') && logical(params.csd_split_by_channel_gaps);
@@ -47,8 +48,8 @@ function [csd_image, csd_t_range, csd_ch_range] = csdCalc(params)
     csd_t_range = time_res(:);
     csd_ch_range = 0;
     
-    if numCh >= 4
-        geom = csdCachedGeometry(size(data, 1), numCh, offsets, time_res, splitByGaps);
+    if numCh >= 4 && nTime >= 2
+        geom = csdCachedGeometry(nTime, numCh, offsets, time_res, splitByGaps);
         csd_t_range = geom.csd_t_range;
         csd_ch_range = geom.csd_ch_range;
         numY = geom.numY;

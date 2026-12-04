@@ -1,4 +1,7 @@
 function sessionIdx = fileToSessionChannel(fileIdx)
+%FILETOSESSIONCHANNEL Map raw file columns to session channel positions.
+%   Preserves the shape of the input and leaves invalid/NaN entries untouched.
+
     global channelFileOrder
     sessionIdx = fileIdx;
     n = numel(channelFileOrder);
@@ -7,6 +10,11 @@ function sessionIdx = fileToSessionChannel(fileIdx)
     end
     rank = zeros(1, n);
     rank(channelFileOrder) = 1:n;
-    mask = fileIdx >= 1 & fileIdx <= n;
-    sessionIdx(mask) = rank(fileIdx(mask));
+    mask = isfinite(fileIdx) & fileIdx >= 1 & fileIdx <= n;
+    if ~any(mask(:))
+        return
+    end
+    mapped = fileIdx;
+    mapped(mask) = rank(round(fileIdx(mask)));
+    sessionIdx = reshape(mapped, size(fileIdx));
 end

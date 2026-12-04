@@ -199,6 +199,7 @@ function signalViewerGUI(filePath)
     analysis_menu_visible = false;
     help_menu_visible = false;
     showSpikesButton = [];
+    meanCalculationInProgress = false;
     
     min_scale_coef = 0.8;
     base_figure_position = [20 60 1280 650]*min_scale_coef;
@@ -1579,11 +1580,17 @@ function signalViewerGUI(filePath)
     end
 %% Построение среднего графика
     function meanEventsCallback(~, ~)
+        if meanCalculationInProgress
+            return
+        end
+        meanCalculationInProgress = true;
+
         has_events = isscalar(events_exist) && events_exist;
         has_stims = isscalar(stims_exist) && stims_exist;
         
         if ~has_events && ~has_stims
             errordlg('No events or stimuli available. Please load events or a file with stimuli.', 'Error');
+            meanCalculationInProgress = false;
             return;
         end
         [wasApplied, sourceType, meanOpts] = setupMeanEventsGUI(struct( ...
@@ -1592,9 +1599,16 @@ function signalViewerGUI(filePath)
             'eventsCount', numel(events), ...
             'stimuliCount', numel(stims)));
         if ~wasApplied
+            meanCalculationInProgress = false;
             return;
         end
-        calculateAndPlotMeanEvents(sourceType, meanOpts);
+        try
+            calculateAndPlotMeanEvents(sourceType, meanOpts);
+        catch ME
+            meanCalculationInProgress = false;
+            rethrow(ME);
+        end
+        meanCalculationInProgress = false;
     end
 %%
 
@@ -2461,11 +2475,26 @@ function signalViewerGUI(filePath)
         zavp.realStim = struct('r', stims'/zavp.siS);
         
         
-        % Save the variables to the specified file
-        lfp = lfp_file.lfp;
-        save(filepath, 'spks', 'lfp', 'hd', 'zavp', 'chnlGrp', 'lfpVar', '-v7.3');
-        clear lfp;
-        
+        % Save the variables to the specified file.
+        % lfp/hd/zavp/chnlGrp are raw file-order data. spks and lfpVar
+        % live in session order, so convert them back to file order first.
+        rank = channelFileRank();
+        zavOut = struct();
+        zavOut.spks = reorderChannelVector(spks, rank);
+        zavOut.lfp = lfp_file.lfp;
+        zavOut.hd = hd;
+        zavOut.zavp = zavp;
+        zavOut.chnlGrp = chnlGrp;
+        zavOut.lfpVar = reorderChannelDim(lfpVar, rank);
+        save(filepath, '-struct', 'zavOut', '-v7.3');
+        clear zavOut;
+
+        % The saved file becomes the active session file so that channel
+        % settings (including channelFileOrder) are written next to it.
+        matFilePath = filepath;
+        [~, matFileName, ~] = fileparts(filepath);
+        channelSettingsFilePath = fullfile(fileparts(filepath), [matFileName '_channelSettings.stn']);
+
         % Сохраняем настройки каналов
         saveChannelSettings()
     end
@@ -2971,12 +3000,20 @@ end
 
     
     function setStandardChannelSettings()
-            fileRank = 1:numChannels;
-            if numel(channelFileOrder) == numChannels
-                [~, fileRank] = sort(channelFileOrder(:)');
-            end
+            fileRank = channelFileRank();
             spks = reorderChannelVector(spks, fileRank);
             lfpVar = reorderChannelDim(lfpVar, fileRank);
+            if ~isempty(event_channels)
+                event_channels = sessionToFileChannel(event_channels);
+            end
+            if isstruct(autodetection_settings)
+                if isfield(autodetection_settings, 'MainChannel')
+                    autodetection_settings.MainChannel = sessionToFileChannel(round(double(autodetection_settings.MainChannel)));
+                end
+                if isfield(autodetection_settings, 'SubtractChannel')
+                    autodetection_settings.SubtractChannel = sessionToFileChannel(round(double(autodetection_settings.SubtractChannel)));
+                end
+            end
             channelFileOrder = 1:numChannels;
             channelNames = np_flatten(hd.recChNames);
             channelEnabled = true(1, numChannels); % Все каналы активированы по умолчанию

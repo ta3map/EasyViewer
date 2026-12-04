@@ -2,7 +2,7 @@ function reorderChannelsGUI()
     global channelNames channelFileOrder
     global channelEnabled scalingCoefficients colorsIn lineCoefficients
     global mean_group_ch csd_avaliable filter_avaliable baseline_subtract_available filterSettings
-    global spks lfpVar
+    global spks lfpVar event_channels autodetection_settings
 
     figTag = 'reorderChannelsGUI';
     guiFig = findobj('Type', 'figure', 'Tag', figTag);
@@ -99,13 +99,59 @@ function reorderChannelsGUI()
         filterSettings.channelsToFilter = reorderChannelDim(filterSettings.channelsToFilter, perm);
         spks = reorderChannelVector(spks, perm);
         lfpVar = reorderChannelDim(lfpVar, perm);
+
+        % event_channels and autodetection settings live in session order.
+        rank = zeros(1, n);
+        rank(perm) = 1:n;
+        if ~isempty(event_channels)
+            mask = event_channels >= 1 & event_channels <= n;
+            event_channels(mask) = rank(event_channels(mask));
+        end
+        if isstruct(autodetection_settings)
+            if ~isfield(autodetection_settings, 'ChannelIndexSpace') ...
+                    || ~strcmpi(char(autodetection_settings.ChannelIndexSpace), 'session')
+                if isfield(autodetection_settings, 'MainChannel')
+                    autodetection_settings.MainChannel = fileToSessionChannel(round(double(autodetection_settings.MainChannel)));
+                end
+                if isfield(autodetection_settings, 'SubtractChannel')
+                    autodetection_settings.SubtractChannel = fileToSessionChannel(round(double(autodetection_settings.SubtractChannel)));
+                end
+                autodetection_settings.ChannelIndexSpace = 'session';
+            end
+            if isfield(autodetection_settings, 'MainChannel')
+                ch = round(double(autodetection_settings.MainChannel));
+                if isfinite(ch) && ch >= 1 && ch <= n
+                    autodetection_settings.MainChannel = rank(ch);
+                end
+            end
+            if isfield(autodetection_settings, 'SubtractChannel')
+                ch = round(double(autodetection_settings.SubtractChannel));
+                if isfinite(ch) && ch >= 1 && ch <= n
+                    autodetection_settings.SubtractChannel = rank(ch);
+                end
+            end
+        end
     end
 end
 
 function refreshViewer()
     viewer = findobj('Type', 'figure', 'Tag', 'SignalViewerGUI');
+    if isempty(viewer)
+        return
+    end
+    viewer = viewer(1);
     ud = get(viewer, 'UserData');
-    ud.updateTable();
-    ud.updateLocalCoefs();
-    ud.updatePlot('visual');
+    if ~isstruct(ud)
+        return
+    end
+    if isfield(ud, 'updateTable')
+        ud.updateTable();
+    end
+    if isfield(ud, 'updateLocalCoefs')
+        ud.updateLocalCoefs();
+    end
+    if isfield(ud, 'updatePlot')
+        ud.updatePlot('full_rebuild');
+    end
+    syncEventTable();
 end

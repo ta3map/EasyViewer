@@ -45,7 +45,8 @@ function importEventsFromSimulusGUI()
     uiwait(hFig);
 
     function analyzeData(~, ~)
-        selectedChannels = channelList.Value;
+        selectedListPositions = channelList.Value;
+        selectedChannels = ch_inxs(selectedListPositions);
         minDist = str2double(minDistEdit.String) / 1000; % Convert ms to seconds
         ampCriterion = ampCriteriaPopup.Value;
 
@@ -65,7 +66,10 @@ function importEventsFromSimulusGUI()
 
             stimClusterInxs = ClosestIndex(stimCluster, time, true);
             fileCols = sessionToFileChannel(selectedChannels);
-            clusterData = mean(lfp_file.lfp(stimClusterInxs, fileCols), 2);
+            [fileColsSorted, colOrder] = sort(fileCols);
+            rawCols = lfp_file.lfp(stimClusterInxs, fileColsSorted);
+            [~, colBack] = sort(colOrder);
+            clusterData = mean(rawCols(:, colBack), 2);
             
             if ampCriterion == 1
                 % Select maximum amplitude
@@ -81,7 +85,7 @@ function importEventsFromSimulusGUI()
                 criterion_str = 'Minimum';
             end
             
-            analyzedChannels = [analyzedChannels; fileCols(:)'];
+            analyzedChannels = [analyzedChannels; selectedChannels(:)'];
             
             metadata = createDefaultEventMetadata('stimulus', 1);
             metadata.source = 'stimulus';
