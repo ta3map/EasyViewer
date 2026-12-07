@@ -65,6 +65,10 @@ function ensureCenter()
         selectedCenter = 'continuous';
         return;
     end
+    % Legacy note: 'sweep' is not a navigation mode in the current viewer.
+    % Sweep recordings are flattened to continuous data (with time-shifted
+    % stimuli) by sweepProcessData.m before they reach the viewer. Old
+    % 'time' and 'sweep' selections are mapped to continuous here.
     switch selectedCenter
         case 'event'
             selectedCenter = 'events';
