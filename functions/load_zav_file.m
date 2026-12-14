@@ -510,24 +510,24 @@ if exist(settings_file, 'file')
         loadedSettings = load(settings_file, '-mat');
         if isfield(loadedSettings, 'EV_version')
             channelNames = np_flatten(loadedSettings.channelNames);
-            channelEnabled = np_flatten(loadedSettings.channelEnabled);
+            channelEnabled = logical(np_flatten(loadedSettings.channelEnabled));
             scalingCoefficients = np_flatten(loadedSettings.scalingCoefficients);
             colorsIn = np_flatten(loadedSettings.colorsIn);
             lineCoefficients = np_flatten(loadedSettings.lineCoefficients);
-            mean_group_ch = np_flatten(loadedSettings.mean_group_ch);
-            csd_avaliable = np_flatten(loadedSettings.csd_avaliable);
-            filter_avaliable = np_flatten(loadedSettings.filter_avaliable);
+            mean_group_ch = logical(np_flatten(loadedSettings.mean_group_ch));
+            csd_avaliable = logical(np_flatten(loadedSettings.csd_avaliable));
+            filter_avaliable = logical(np_flatten(loadedSettings.filter_avaliable));
         else
             warning('Old channel settings');
             updatedData = loadedSettings.channelSettings;
             channelNames = updatedData(:, 1)';
-            channelEnabled = [updatedData{:, 2}];
+            channelEnabled = logical([updatedData{:, 2}]);
             scalingCoefficients = [updatedData{:, 3}];
             colorsIn = updatedData(:, 4)';
             lineCoefficients = [updatedData{:, 5}];
-            mean_group_ch = np_flatten(loadedSettings.mean_group_ch);
-            csd_avaliable = np_flatten(loadedSettings.csd_avaliable);
-            filter_avaliable = np_flatten(loadedSettings.filter_avaliable);
+            mean_group_ch = logical(np_flatten(loadedSettings.mean_group_ch));
+            csd_avaliable = logical(np_flatten(loadedSettings.csd_avaliable));
+            filter_avaliable = logical(np_flatten(loadedSettings.filter_avaliable));
         end
         
         if isfield(loadedSettings, 'filterSettings') && ~(isempty(loadedSettings.filterSettings))

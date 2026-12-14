@@ -272,7 +272,7 @@ function pd = refreshLinearBranch(pd, actions, keepLoading)
     pd.Ylims = Ylims;
 
     if actions.csd || ~canReuse
-        refreshCsdLayer(pd, false);
+        refreshCsdLayer(pd, canReuse);
     end
 
     applySignalLayerOrder(multiax);
@@ -322,10 +322,15 @@ function refreshCsdLayer(pd, canReuse)
     global ch_inxs csd_avaliable Fs newFs csd_smooth_coef csd_split_by_channel_gaps
     global csd_image csd_t_range csd_ch_range csd_contrast_coef
 
+    csdLayers = findobj(multiax, '-depth', 1, 'Type', 'image', 'Tag', 'csd_layer');
     if ~visualSettings.show_CSD
-        if ~isempty(mainPlotGfx.csdImage) && isgraphics(mainPlotGfx.csdImage)
-            set(mainPlotGfx.csdImage, 'Visible', 'off');
+        if ~isempty(csdLayers)
+            csdLayers = csdLayers(isgraphics(csdLayers));
+            if ~isempty(csdLayers)
+                delete(csdLayers);
+            end
         end
+        mainPlotGfx.csdImage = gobjects(0);
         return;
     end
 
@@ -342,6 +347,14 @@ function refreshCsdLayer(pd, canReuse)
     hCsd = [];
     if canReuse && ~isempty(mainPlotGfx.csdImage) && isgraphics(mainPlotGfx.csdImage)
         hCsd = mainPlotGfx.csdImage;
+    end
+    if isempty(hCsd)
+        staleLayers = csdLayers(isgraphics(csdLayers));
+    else
+        staleLayers = csdLayers(isgraphics(csdLayers) & csdLayers ~= hCsd);
+    end
+    if ~isempty(staleLayers)
+        delete(staleLayers);
     end
     mainPlotGfx.csdImage = csdPlotting(csd_image, csd_t_range, csd_ch_range, hCsd, multiax);
     set(mainPlotGfx.csdImage, 'Visible', 'on');

@@ -146,31 +146,31 @@ function parsed = parseLoadedChannelArrays(loadedSettings, numChannels)
 
     if isfield(loadedSettings, 'EV_version')
         channelNames = np_flatten(loadedSettings.channelNames);
-        channelEnabled = np_flatten(loadedSettings.channelEnabled);
+        channelEnabled = logical(np_flatten(loadedSettings.channelEnabled));
         scalingCoefficients = np_flatten(loadedSettings.scalingCoefficients);
         colorsIn = np_flatten(loadedSettings.colorsIn);
         lineCoefficients = np_flatten(loadedSettings.lineCoefficients);
-        mean_group_ch = np_flatten(loadedSettings.mean_group_ch);
-        csd_avaliable = np_flatten(loadedSettings.csd_avaliable);
-        filter_avaliable = np_flatten(loadedSettings.filter_avaliable);
+        mean_group_ch = logical(np_flatten(loadedSettings.mean_group_ch));
+        csd_avaliable = logical(np_flatten(loadedSettings.csd_avaliable));
+        filter_avaliable = logical(np_flatten(loadedSettings.filter_avaliable));
         baseline_subtract_available = true(1, numChannels);
         if isfield(loadedSettings, 'baseline_subtract_available')
-            baseline_subtract_available = np_flatten(loadedSettings.baseline_subtract_available);
+            baseline_subtract_available = logical(np_flatten(loadedSettings.baseline_subtract_available));
         end
     elseif isfield(loadedSettings, 'channelSettings')
         warning('Old settings format detected');
         updatedData = loadedSettings.channelSettings;
         channelNames = updatedData(:, 1)';
-        channelEnabled = [updatedData{:, 2}];
+        channelEnabled = logical([updatedData{:, 2}]);
         scalingCoefficients = [updatedData{:, 3}];
         colorsIn = updatedData(:, 4)';
         lineCoefficients = [updatedData{:, 5}];
-        mean_group_ch = np_flatten(loadedSettings.mean_group_ch);
-        csd_avaliable = np_flatten(loadedSettings.csd_avaliable);
-        filter_avaliable = np_flatten(loadedSettings.filter_avaliable);
+        mean_group_ch = logical(np_flatten(loadedSettings.mean_group_ch));
+        csd_avaliable = logical(np_flatten(loadedSettings.csd_avaliable));
+        filter_avaliable = logical(np_flatten(loadedSettings.filter_avaliable));
         baseline_subtract_available = true(1, numChannels);
         if isfield(loadedSettings, 'baseline_subtract_available')
-            baseline_subtract_available = np_flatten(loadedSettings.baseline_subtract_available);
+            baseline_subtract_available = logical(np_flatten(loadedSettings.baseline_subtract_available));
         end
     else
         return;
