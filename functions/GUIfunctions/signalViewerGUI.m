@@ -1818,27 +1818,45 @@ function signalViewerGUI(filePath)
             case 'stimulus'
                 if stims_exist
                     % Максимальное значение - время последнего стимула
-                    set(timeSlider, 'Max', stims(end));
-                    set(timeSlider, 'Min', stims(1));
+                    setSliderRangeSafe(timeSlider, stims(1), stims(end));
                 else
                     % Если стимулов нет, используем обычное время
-                    set(timeSlider, 'Max', time(end));
-                    set(timeSlider, 'Min', time(1));
+                    setSliderRangeSafe(timeSlider, time(1), time(end));
                 end
             case 'events'
                 if events_exist
                     % Максимальное значение - время последнего события
-                    set(timeSlider, 'Max', events(end));
-                    set(timeSlider, 'Min', events(1));
+                    setSliderRangeSafe(timeSlider, events(1), events(end));
                 else
                     % Если событий нет, используем обычное время
-                    set(timeSlider, 'Max', time(end));
-                    set(timeSlider, 'Min', time(1));
+                    setSliderRangeSafe(timeSlider, time(1), time(end));
                 end
             case 'continuous'
                 % Обычное время
-                set(timeSlider, 'Max', time(end));
-                set(timeSlider, 'Min', time(1));
+                setSliderRangeSafe(timeSlider, time(1), time(end));
+        end
+    end
+
+    function setSliderRangeSafe(sliderHandle, newMin, newMax)
+        % Меняет Min/Max слайдера без временного выхода Value за диапазон.
+        if ~isfinite(newMin) || ~isfinite(newMax) || newMax <= newMin
+            return;
+        end
+        oldMin = get(sliderHandle, 'Min');
+        oldMax = get(sliderHandle, 'Max');
+        oldValue = get(sliderHandle, 'Value');
+
+        wideMin = min(oldMin, newMin);
+        wideMax = max(oldMax, newMax);
+        if wideMin < oldMin || wideMax > oldMax
+            set(sliderHandle, 'Min', wideMin, 'Max', wideMax);
+        end
+
+        clampedValue = min(max(oldValue, newMin), newMax);
+        set(sliderHandle, 'Value', clampedValue);
+
+        if oldMin ~= newMin || oldMax ~= newMax
+            set(sliderHandle, 'Min', newMin, 'Max', newMax);
         end
     end
     
