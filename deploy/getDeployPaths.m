@@ -5,8 +5,9 @@ function p = getDeployPaths()
     p.applicationDir = fullfile(p.deployRoot, 'out', 'application');
     p.updateDir = fullfile(p.deployRoot, 'out', 'update');
     p.updatePublishDirs = {
-        '\\10.167.11.29\data1\Gainutdinov'
         'C:\Users\AzaRGajnutdinov\Dropbox\Easy Viewer'
+        '\\10.167.11.29\data1\Gainutdinov\Easy Viewer'
+        '\\10.167.11.29\data2\Easy Viewer'
     };
     p.fullDir = fullfile(p.deployRoot, 'out', 'full');
     p.updateStub = fullfile(p.deployRoot, 'updateStub', 'UpdateInstaller.cs');
