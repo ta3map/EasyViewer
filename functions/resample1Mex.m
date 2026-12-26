@@ -1,5 +1,5 @@
 function y = resample1Mex(x, p, q)
-%RESAMPLE1MEX Native MEX resample (enabled only after bench_evProcessSignal).
+%RESAMPLE1MEX Native MEX resample (enabled when functions/evProcessSignal.enabled exists).
 
 orig_Fs = q;
 new_Fs = p;

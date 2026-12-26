@@ -6,6 +6,7 @@ function applied = applyChannelSettingsFromFile(settingsPath, numChannels)
     global meanControlsState axes_background_color stims stims_exist lastEventsFilePath
     global channelLayoutFilePath channelLayoutNameGrid event_inx viewerYlim viewerYlimManual
     global autodetection_settings zavSessionSettingsPath stims_loaded_from_settings
+    global channelGroup stim_channels
 
     applied = false;
     if exist(settingsPath, 'file') ~= 2
@@ -23,14 +24,18 @@ function applied = applyChannelSettingsFromFile(settingsPath, numChannels)
     if isfield(loadedSettings, 'channelFileOrder') && numel(loadedSettings.channelFileOrder) == numChannels
         channelFileOrder = reshape(loadedSettings.channelFileOrder, 1, []);
     end
-    channelEnabled = parsed.channelEnabled;
+    channelEnabled = logical(parsed.channelEnabled);
     scalingCoefficients = parsed.scalingCoefficients;
     colorsIn = parsed.colorsIn;
     lineCoefficients = parsed.lineCoefficients;
-    mean_group_ch = parsed.mean_group_ch;
-    csd_avaliable = parsed.csd_avaliable;
-    filter_avaliable = parsed.filter_avaliable;
-    baseline_subtract_available = parsed.baseline_subtract_available;
+    mean_group_ch = logical(parsed.mean_group_ch);
+    csd_avaliable = logical(parsed.csd_avaliable);
+    filter_avaliable = logical(parsed.filter_avaliable);
+    baseline_subtract_available = logical(parsed.baseline_subtract_available);
+    channelGroup = normalizeChannelGroup([], numChannels);
+    if isfield(loadedSettings, 'channelGroup')
+        channelGroup = normalizeChannelGroup(loadedSettings.channelGroup, numChannels);
+    end
 
     if isfield(loadedSettings, 'filterSettings') && ~isempty(loadedSettings.filterSettings)
         filterSettings = loadedSettings.filterSettings;
@@ -100,7 +105,12 @@ function applied = applyChannelSettingsFromFile(settingsPath, numChannels)
         stims = loadedSettings.stims;
         stims_exist = ~isempty(stims);
         stims_loaded_from_settings = true;
+        stim_channels = [];
+        if isfield(loadedSettings, 'stim_channels')
+            stim_channels = loadedSettings.stim_channels;
+        end
     end
+    alignStimChannels();
     if isfield(loadedSettings, 'lastEventsFilePath')
         lastEventsFilePath = loadedSettings.lastEventsFilePath;
     end

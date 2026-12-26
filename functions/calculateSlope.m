@@ -48,8 +48,8 @@ function [slope_value, slope_angle, regression_points, peak_time, peak_value, on
     value_lower = baseline_value + peak_distance * (slope_percent / 100);     % Ближе к baseline
     value_onset = baseline_value + peak_distance * 0.05;                      % Всегда чуть выше baseline
     
-    % 3. Поиск всех точек в диапазоне от пика до начала (в обратном порядке)
-    search_indices = find(time_vector >= peak_start & time_vector <= peak_time);
+    % 3. Поиск точек наклона от пика назад по всей доступной трассе
+    search_indices = find(time_vector <= peak_time);
     search_indices = search_indices(end:-1:1);
     search_data = channel_data(search_indices);
     search_time = time_vector(search_indices);

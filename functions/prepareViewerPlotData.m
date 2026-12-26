@@ -50,7 +50,7 @@ else
     pd.plot_time_interval = chosen_time_interval;
     pd.plot_time_interval(1) = pd.plot_time_interval(1) - time_back;
 end
-pd.time_origin = chosen_time_interval(1);
+pd.time_origin = viewerTimeOrigin();
 
 skipCache = useContext;
 if ~skipCache

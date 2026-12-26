@@ -6,7 +6,7 @@ function updatePlot(reason)
     end
 
     global chosen_time_interval timeUnitFactor multiax
-    global ch_labels_l shiftCoeff widths_in_l colors_in_l spks std_coef selectedUnit matFilePath stims events timeSlider timeZeroEdit
+    global ch_labels_l shiftCoeff widths_in_l colors_in_l spks std_coef selectedUnit matFilePath stims events timeSlider
     global viewerYlimManual viewerYlim yLimMinEdit yLimMaxEdit shiftCoeffEdit
     global time_in csd_smooth_coef
     global csd_contrast_coef csd_avaliable lfpVar
@@ -27,8 +27,17 @@ function updatePlot(reason)
     global channelLayoutNameGrid
     global ch_inxs m_coef Fs
     global viewerPlotDataCache
+    global viewerAnalysisActive analysisAx
 
     actions = viewerPlotActions(reason);
+
+    if ~isempty(viewerAnalysisActive) && viewerAnalysisActive
+        set(multiax, 'Visible', 'off');
+        set(analysisAx, 'Visible', 'on');
+        refreshViewerAnalysisPlot();
+        finishPlotUpdate(chosen_time_interval(1), [], actions);
+        return;
+    end
 
     if ~isempty(full_channel_trace_state) && isstruct(full_channel_trace_state)
         full_channel_trace_state.active = false;
@@ -109,9 +118,12 @@ end
 
 function finishPlotUpdate(time_origin, pd, actions)
     global plot_updating loading_text_handle timeSlider previousSliderValue
-    global timeZeroEdit yLimMinEdit yLimMaxEdit shiftCoeffEdit
+    global yLimMinEdit yLimMaxEdit shiftCoeffEdit
     global chosen_time_interval timeUnitFactor shiftCoeff multiax
     global viewerYlimManual
+    global freeTimeEdit eventNavSlider stimNavSlider eventDeleteEdit stimNavEdit
+    global event_inx stim_inx selectedCenter rightTabs bottomTabs navTabSyncing
+    global viewerAnalysisActive
 
     if nargin < 3 || isempty(actions)
         actions = viewerPlotActions('visual');
@@ -124,7 +136,42 @@ function finishPlotUpdate(time_origin, pd, actions)
         sliderValue = max(sliderMin, min(sliderMax, sliderValue));
         set(timeSlider, 'Value', sliderValue);
         previousSliderValue = sliderValue;
-        set(timeZeroEdit, 'String', num2str(time_origin * timeUnitFactor));
+        if isgraphics(freeTimeEdit)
+            set(freeTimeEdit, 'String', num2str(chosen_time_interval(1) * timeUnitFactor));
+        end
+        if isgraphics(eventNavSlider)
+            set(eventNavSlider, 'Value', min(max(event_inx, get(eventNavSlider, 'Min')), get(eventNavSlider, 'Max')));
+        end
+        if isgraphics(stimNavSlider)
+            set(stimNavSlider, 'Value', min(max(stim_inx, get(stimNavSlider, 'Min')), get(stimNavSlider, 'Max')));
+        end
+        if isgraphics(eventDeleteEdit)
+            set(eventDeleteEdit, 'String', num2str(event_inx));
+        end
+        if isgraphics(stimNavEdit)
+            set(stimNavEdit, 'String', num2str(stim_inx));
+        end
+        if isgraphics(rightTabs) && isgraphics(bottomTabs)
+            navTabSyncing = true;
+            switch selectedCenter
+                case 'events'
+                    selectViewerTab(bottomTabs, 'Events');
+                    if isempty(viewerAnalysisActive) || ~viewerAnalysisActive
+                        selectViewerTab(rightTabs, 'Events');
+                    end
+                case 'stimulus'
+                    selectViewerTab(bottomTabs, 'Stimuli');
+                    if isempty(viewerAnalysisActive) || ~viewerAnalysisActive
+                        selectViewerTab(rightTabs, 'Stimuli');
+                    end
+                otherwise
+                    selectViewerTab(bottomTabs, 'Free navigation');
+                    if isempty(viewerAnalysisActive) || ~viewerAnalysisActive
+                        selectViewerTab(rightTabs, 'Channels');
+                    end
+            end
+            navTabSyncing = false;
+        end
 
         if nargin >= 2 && isstruct(pd) && isfield(pd, 'Ylims')
             set(yLimMinEdit, 'String', sprintf('%.6g', pd.Ylims(1)));
@@ -784,18 +831,7 @@ function refreshModeAndTitle(pd)
 end
 
 function refreshSharedPlotHeader(pd)
-    global lines_and_styles selectedCenter
-
-    centerModes = {'stimulus', 'events', 'continuous'};
-    centerStyleNames = {'stimulus_lines', 'events_lines', 'stimulus_lines'};
-    centerStyleName = centerStyleNames{find(strcmp(centerModes, selectedCenter), 1)};
-    modeLabelColor = [0 0.4 0];
-    modeLabelBgColor = [1 1 1];
-    if ~isempty(centerStyleName) && isfield(lines_and_styles, centerStyleName)
-        modeLabelColor = localColorToRgb(lines_and_styles.(centerStyleName).LabelColor, [0 0 0]);
-        modeLabelBgColor = localColorToRgb(lines_and_styles.(centerStyleName).LabelBackgroundColor, [1 1 1]);
-    end
-    updateViewerPlotTitle(pd.titleLabel, pd.centerLabel, modeLabelColor, modeLabelBgColor);
+    updateViewerPlotTitle(pd.titleLabel);
 end
 
 function refreshScaleBars(pd)
@@ -891,35 +927,6 @@ function refreshLinearOverlays(pd)
     [mainPlotGfx.stimLabels, mainPlotGfx.stimLabelRects] = updateLabelPool( ...
         multiax, mainPlotGfx.stimLabels, mainPlotGfx.stimLabelRects, ...
         stXs, stYs, stStr, lines_and_styles.stimulus_lines, stCbs);
-end
-
-function rgb = localColorToRgb(colorSpec, defaultRgb)
-    if nargin < 2
-        defaultRgb = [0 0 0];
-    end
-    rgb = defaultRgb;
-    if isnumeric(colorSpec) && numel(colorSpec) == 3
-        rgb = max(0, min(1, double(colorSpec(:).')));
-        return;
-    end
-    if ~(ischar(colorSpec) || isstring(colorSpec))
-        return;
-    end
-    colorSpec = char(colorSpec);
-    switch lower(colorSpec)
-        case 'r', rgb = [1 0 0];
-        case 'g', rgb = [0 1 0];
-        case 'b', rgb = [0 0 1];
-        case 'c', rgb = [0 1 1];
-        case 'm', rgb = [1 0 1];
-        case 'y', rgb = [1 1 0];
-        case 'k', rgb = [0 0 0];
-        case 'w', rgb = [1 1 1];
-        otherwise
-            if startsWith(colorSpec, '#') && numel(colorSpec) == 7
-                rgb = hex2rgb(colorSpec);
-            end
-    end
 end
 
 function applySignalLayerOrder(axHandle)

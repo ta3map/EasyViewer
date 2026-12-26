@@ -3,6 +3,7 @@ function reorderChannelsGUI()
     global channelEnabled scalingCoefficients colorsIn lineCoefficients
     global mean_group_ch csd_avaliable filter_avaliable baseline_subtract_available filterSettings
     global spks lfpVar event_channels autodetection_settings
+    global channelGroup stim_channels
 
     figTag = 'reorderChannelsGUI';
     guiFig = findobj('Type', 'figure', 'Tag', figTag);
@@ -96,6 +97,8 @@ function reorderChannelsGUI()
         csd_avaliable = csd_avaliable(perm);
         filter_avaliable = filter_avaliable(perm);
         baseline_subtract_available = baseline_subtract_available(perm);
+        channelGroup = normalizeChannelGroup(channelGroup, n);
+        channelGroup = channelGroup(perm);
         filterSettings.channelsToFilter = reorderChannelDim(filterSettings.channelsToFilter, perm);
         spks = reorderChannelVector(spks, perm);
         lfpVar = reorderChannelDim(lfpVar, perm);
@@ -107,6 +110,9 @@ function reorderChannelsGUI()
             mask = event_channels >= 1 & event_channels <= n;
             event_channels(mask) = rank(event_channels(mask));
         end
+        alignStimChannels();
+        mask = stim_channels >= 1 & stim_channels <= n;
+        stim_channels(mask) = rank(stim_channels(mask));
         if isstruct(autodetection_settings)
             if ~isfield(autodetection_settings, 'ChannelIndexSpace') ...
                     || ~strcmpi(char(autodetection_settings.ChannelIndexSpace), 'session')

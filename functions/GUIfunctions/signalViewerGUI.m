@@ -12,7 +12,8 @@ function signalViewerGUI(filePath)
     global initialDir
     global events event_inx events_exist event_comments event_indices
     global event_amplitudes event_channels event_widths event_prominences event_metadata
-    global stims stim_inx stims_exist
+    global stims stim_inx stims_exist stim_channels
+    global channelGroup
     global lastOpenedFiles
     global updatedData
     global zavp newFs selectedCenter
@@ -21,7 +22,9 @@ function signalViewerGUI(filePath)
     global std_coef binsize % спайки/CSD
     global ch_labels_l colors_in_l  widths_in_l
     global add_event_settings
-    global timeSlider timeZeroEdit yLimMinEdit yLimMaxEdit yLimResetBtn menu_visible filterSettings
+    global timeSlider yLimMinEdit yLimMaxEdit yLimResetBtn menu_visible filterSettings
+    global eventNavSlider stimNavSlider freeTimeEdit stimNavEdit
+    global rightTabs bottomTabs navTabSyncing
     global shiftCoeffEdit
     global viewerYlimManual viewerYlim
     global previousSliderValue % сохраняем предыдущее значение слайдера
@@ -31,8 +34,9 @@ function signalViewerGUI(filePath)
     global csd_split_by_channel_gaps
     global autodetection_settings
     global lfpVar windowSize
-    global timeCenterPopup
+    global timeCenterPopup viewerNavSyncFunc
     global event_title_string evfilename eventDeleteEdit StimuliTitle
+    global stimulusTable selected_stim_rows
     global lastEventsFilePath
     global channelLayoutFilePath
     global channelLayoutNameGrid
@@ -77,6 +81,16 @@ function signalViewerGUI(filePath)
     global meanControlsState
     global full_channel_trace_state
     global mainPlotGfx
+    global slope_measurement_settings slope_measurement_results
+    global analysis_smooth_enabled analysis_smooth_span analysis_smooth_method
+    global viewerAnalysisActive analysisAx viewerAnalysisCurrent
+    global analysisChannelPopup analysisPolarityPopup analysisSmoothCheck
+    global analysisSpanEdit analysisMethodPopup analysisSlopeEdit analysisSourcePopup
+    global analysisWindowTable analysisCenterLabel measurementsTable
+    global analysisShowBaseline analysisShowPeak analysisShowSlope analysisShowOnset
+    selectedMeasurementRow = [];
+    analysisTabSyncing = false;
+    viewerAnalysisActive = false;
 
     debugState('signalViewerGUI', 'Signal Viewer Started')
 
@@ -114,7 +128,7 @@ function signalViewerGUI(filePath)
     end
     
     [coordsData, coordsFile] = loadGUICoords('signalViewerGUI_coords.json');
-    relativeTags = {'main_axes', 'multiax', 'main_panel', 'side_panel'};
+    relativeTags = {'main_axes', 'multiax', 'left_panel', 'bottom_panel', 'right_panel', 'right_tabs', 'bottom_tabs', 'left_tabs'};
     getElementPosition = @(tag) getGUIElementPosition(coordsData, tag, relativeTags);
     
     t_mean_profile = 0;
@@ -128,6 +142,9 @@ function signalViewerGUI(filePath)
     previousSliderValue = 0; % инициализация предыдущего значения слайдера
     full_channel_trace_state = struct('active', false, 'channel_index', 1, 'target_fs', 10);
     add_event_pending = false;
+    add_stim_pending = false;
+    selected_stim_rows = [];
+    navTabSyncing = false;
     manualEventChannelIdx = 1;
     eventsChannelPopupChIdxs = 1;
     isRestoringStartupState = false;
@@ -184,7 +201,12 @@ function signalViewerGUI(filePath)
         viewerYlim = [0 1];
     end
 
-    visualSettings.stim_show = true;
+    if ~isfield(visualSettings, 'stim_show')
+        visualSettings.stim_show = true;
+    end
+    if ~isfield(visualSettings, 'relative_time_axis')
+        visualSettings.relative_time_axis = true;
+    end
     autoSetNewFsFromFs = true; % по умолчанию включен автоматический расчет newFs
     autoSetTimeWindowsFromSweeps = true; % по умолчанию включен автоматический расчет временных окон на основе свипов
     stims_loaded_from_settings = false; % флаг загрузки стимулов из настроек
@@ -304,7 +326,8 @@ function signalViewerGUI(filePath)
         set(hToolbar, 'Visible', 'off');
     end
     
-    mainPanel = uipanel('Parent', f, 'Position', getElementPosition('main_panel'), 'Tag', 'main_panel');
+    bottomPanel = uipanel('Parent', f, 'Position', getElementPosition('bottom_panel'), 'Tag', 'bottom_panel');
+    leftPanel = uipanel('Parent', f, 'Position', getElementPosition('left_panel'), 'Tag', 'left_panel');
     multiax_position_a = getElementPosition('multiax_position_a');
     multiax_position_b = getElementPosition('multiax_position_b');
     plotPanel = uipanel('Parent', f, ...
@@ -313,14 +336,17 @@ function signalViewerGUI(filePath)
         'BackgroundColor', get(f, 'Color'), ...
         'Tag', 'plot_panel');
     multiax = axes('Parent', plotPanel, 'Units', 'normalized', ...
-        'Position', [0.08 0.07 0.90 0.82], 'Tag', 'multiax');
+        'Position', [0.08 0.07 0.90 0.875], 'Tag', 'multiax');
     set(multiax,'TickLabelInterpreter','none')
+    analysisAx = axes('Parent', plotPanel, 'Units', 'normalized', ...
+        'Position', [0.08 0.07 0.90 0.875], 'Tag', 'analysis_ax', 'Visible', 'off');
+    set(analysisAx, 'TickLabelInterpreter', 'none')
 
     if ~isempty(axes_background_color)
         set(multiax, 'Color', hex2rgb_local(axes_background_color));
     end
     
-    sidePanel = uipanel('Parent', f, 'Position', getElementPosition('side_panel'), 'Tag', 'side_panel');
+    rightPanel = uipanel('Parent', f, 'Position', getElementPosition('right_panel'), 'Tag', 'right_panel');
     
     % Используем значение из глобальных настроек (загружено через loadGlobalSettings)
     if isempty(visualSettings.side_panel_visible)
@@ -328,22 +354,22 @@ function signalViewerGUI(filePath)
     end
     
     if visualSettings.side_panel_visible
-        set(sidePanel, 'Visible', 'on');
+        set(rightPanel, 'Visible', 'on');
     else
-        set(sidePanel, 'Visible', 'off');
+        set(rightPanel, 'Visible', 'off');
     end
     
     % Кнопка переключения видимости боковой панели
-    sidePanelToggleBtn = uicontrol('Parent', f, 'Style', 'pushbutton', ...
-        'Position', getElementPosition('side_panel_toggle_btn'), ...
-        'Callback', @toggleSidePanelCallback, ...
-        'Tag', 'side_panel_toggle_btn');
+    rightPanelToggleBtn = uicontrol('Parent', f, 'Style', 'pushbutton', ...
+        'Position', getElementPosition('right_panel_toggle_btn'), ...
+        'Callback', @toggleRightPanelCallback, ...
+        'Tag', 'right_panel_toggle_btn');
     
     % Устанавливаем начальный текст кнопки
     if visualSettings.side_panel_visible
-        set(sidePanelToggleBtn, 'String', '×');
+        set(rightPanelToggleBtn, 'String', '×');
     else
-        set(sidePanelToggleBtn, 'String', '□');
+        set(rightPanelToggleBtn, 'String', '□');
     end
  
     % Подготовка данных для таблицы каналов
@@ -360,8 +386,16 @@ function signalViewerGUI(filePath)
 
     tableData = [channelNames, num2cell(channelEnabled), num2cell(scalingCoefficients), colorsIn, num2cell(lineCoefficients), num2cell(mean_group_ch), num2cell(csd_avaliable), num2cell(filter_avaliable), num2cell(baseline_subtract_available)];
 
+    rightTabs = uitabgroup('Parent', rightPanel, 'Units', 'normalized', ...
+        'Position', getElementPosition('right_tabs'), 'Tag', 'right_tabs', ...
+        'SelectionChangedFcn', @onRightTabChanged);
+    channelsTab = uitab(rightTabs, 'Title', 'Channels', 'Tag', 'channels_tab');
+    eventsTab = uitab(rightTabs, 'Title', 'Events', 'Tag', 'events_tab');
+    stimuliTab = uitab(rightTabs, 'Title', 'Stimuli', 'Tag', 'stimuli_tab');
+    measurementsTab = uitab(rightTabs, 'Title', 'Measurements', 'Tag', 'measurements_tab');
+
     % Создание таблицы каналов в GUI
-    channelTable = uitable('Parent', sidePanel, ...
+    channelTable = uitable('Parent', channelsTab, ...
                            'Data', tableData, ...
                            'ColumnName', {'Channel', 'Enabled', 'Scale', 'Color', 'Line Width', 'Averaging', 'CSD', 'Filter', 'Baseline'}, ...
                            'ColumnFormat', {'char', 'logical', 'numeric', 'char', 'numeric', 'logical', 'logical', 'logical', 'logical'}, ...
@@ -369,14 +403,16 @@ function signalViewerGUI(filePath)
                            'CellSelectionCallback', @channelTableSelectionChanged, ...
                            'Position', getElementPosition('channel_table'), 'Tag', 'channel_table');
     % Toggle кнопки для свойств каналов (порядок как в таблице: ch, Averaging, CSD, Filter, Baseline)
-    toggleAllChannelsBtn = uicontrol('Parent', sidePanel, 'Style', 'togglebutton', 'String', '(De)select ch', 'Position', getElementPosition('toggle_all_channels_btn'), 'Callback', @(src,evt)toggleChannelProperty(src, evt, 2), 'Tag', 'toggle_all_channels_btn');
-    toggleAveragingBtn = uicontrol('Parent', sidePanel, 'Style', 'togglebutton', 'String', '(De)select Averaging', 'Position', getElementPosition('toggle_averaging_btn'), 'Callback', @(src,evt)toggleChannelProperty(src, evt, 6), 'Tag', 'toggle_averaging_btn');
-    toggleCSDBtn = uicontrol('Parent', sidePanel, 'Style', 'togglebutton', 'String', '(De)select CSD', 'Position', getElementPosition('toggle_csd_btn'), 'Callback', @(src,evt)toggleChannelProperty(src, evt, 7), 'Tag', 'toggle_csd_btn');
-    toggleFilterBtn = uicontrol('Parent', sidePanel, 'Style', 'togglebutton', 'String', '(De)select Filter', 'Position', getElementPosition('toggle_filter_btn'), 'Callback', @(src,evt)toggleChannelProperty(src, evt, 8), 'Tag', 'toggle_filter_btn');
-    toggleBaselineBtn = uicontrol('Parent', sidePanel, 'Style', 'togglebutton', 'String', '(De)select Baseline', 'Position', getElementPosition('toggle_baseline_btn'), 'Callback', @(src,evt)toggleChannelProperty(src, evt, 9), 'Tag', 'toggle_baseline_btn');
-    
-    % Кнопка Edit Stimulus times
-    editStimulusTimesBtn = uicontrol('Parent', sidePanel, 'Style', 'pushbutton', 'String', 'Edit', 'Position', getElementPosition('edit_stimulus_times_btn'), 'Callback', @(~,~)editStimulusTimesGUI(), 'Tag', 'edit_stimulus_times_btn');
+    toggleAllChannelsBtn = uicontrol('Parent', channelsTab, 'Style', 'togglebutton', 'String', '(De)select ch', 'Position', getElementPosition('toggle_all_channels_btn'), 'Callback', @(src,evt)toggleChannelProperty(src, evt, 2), 'Tag', 'toggle_all_channels_btn');
+    toggleAveragingBtn = uicontrol('Parent', channelsTab, 'Style', 'togglebutton', 'String', '(De)select Averaging', 'Position', getElementPosition('toggle_averaging_btn'), 'Callback', @(src,evt)toggleChannelProperty(src, evt, 6), 'Tag', 'toggle_averaging_btn');
+    toggleCSDBtn = uicontrol('Parent', channelsTab, 'Style', 'togglebutton', 'String', '(De)select CSD', 'Position', getElementPosition('toggle_csd_btn'), 'Callback', @(src,evt)toggleChannelProperty(src, evt, 7), 'Tag', 'toggle_csd_btn');
+    toggleFilterBtn = uicontrol('Parent', channelsTab, 'Style', 'togglebutton', 'String', '(De)select Filter', 'Position', getElementPosition('toggle_filter_btn'), 'Callback', @(src,evt)toggleChannelProperty(src, evt, 8), 'Tag', 'toggle_filter_btn');
+    toggleBaselineBtn = uicontrol('Parent', channelsTab, 'Style', 'togglebutton', 'String', '(De)select Baseline', 'Position', getElementPosition('toggle_baseline_btn'), 'Callback', @(src,evt)toggleChannelProperty(src, evt, 9), 'Tag', 'toggle_baseline_btn');
+    channelColorPaletteBtn = uicontrol('Parent', channelsTab, 'Style', 'pushbutton', ...
+        'String', 'Color Palette', ...
+        'Position', getElementPosition('channel_color_palette_btn'), ...
+        'Callback', @openChannelColorPalette, ...
+        'Tag', 'channel_color_palette_btn');
     
     set(f, 'SizeChangedFcn', @resizeComponents);
     % Сохраняем настройки после изменения размера окна
@@ -388,357 +424,317 @@ function signalViewerGUI(filePath)
     set(multiax, 'Visible', 'off')
     text(multiax, 0.5, 0.5, 'Open MAT or EV file', 'color', 'r', 'horizontalalignment', 'center')
     
-    % Заголовок секции каналов
-    ChannelsTitle = uicontrol('Parent', sidePanel, 'Style', 'text', 'String', 'Channels', ...
-              'Position', getElementPosition('channels_title'), ...
-              'HorizontalAlignment', 'left', ...
-              'FontSize', 11, ...
-              'FontWeight', 'bold', 'Tag', 'channels_title');
-    
-    % Разделитель 1 (между каналами и стимулами)
-    separator1 = uicontrol('Parent', sidePanel, 'Style', 'text', ...
-              'Position', getElementPosition('separator_1'), ...
-              'String', '────── Stimuli ──────', ...
-              'HorizontalAlignment', 'center', ...
-              'FontWeight', 'bold', ...
-              'Tag', 'separator_1');
-
-    % Кнопка выбора цвета каналов (располагается под (De)select ch)
-    % Важно: создаём после separator_1, чтобы не перекрывалась им по Z-order.
-    channelColorPaletteBtn = uicontrol('Parent', sidePanel, 'Style', 'pushbutton', ...
-        'String', 'Color Palette', ...
-        'Position', getElementPosition('channel_color_palette_btn'), ...
-        'Callback', @openChannelColorPalette, ...
-        'Tag', 'channel_color_palette_btn');
-    
-    % Заголовок секции стимулов
-    StimuliTitle = uicontrol('Parent', sidePanel, 'Style', 'text', 'String', 'Stimuli', ...
+    StimuliTitle = uicontrol('Parent', stimuliTab, 'Style', 'text', 'String', 'Stimuli', ...
               'Position', getElementPosition('stimuli_title'), ...
               'HorizontalAlignment', 'left', ...
               'FontSize', 11, ...
               'FontWeight', 'bold', 'Tag', 'stimuli_title');
-    
-    % Разделитель 2 (между стимулами и событиями)
-    separator2 = uicontrol('Parent', sidePanel, 'Style', 'text', ...
-              'Position', getElementPosition('separator_2'), ...
-              'String', '────── Events ──────', ...
-              'HorizontalAlignment', 'center', ...
-              'FontWeight', 'bold', ...
-              'Tag', 'separator_2');
-    
-    % Добавление текстовой метки как заголовка к sidePanel
-    EventsTableTitle = uicontrol('Parent', sidePanel, 'Style', 'text', 'String', event_title_string, ...
+
+    EventsTableTitle = uicontrol('Parent', eventsTab, 'Style', 'text', 'String', event_title_string, ...
               'Position', getElementPosition('events_table_title'), ...
               'HorizontalAlignment', 'left', ...
               'FontSize', 11, ...
-              'FontWeight', 'bold', 'Tag', 'events_table_title'); % Жирный шрифт для заголовка
+              'FontWeight', 'bold', 'Tag', 'events_table_title');
 
-    % Выпадающий список канала для ручных событий
     activeChIdxs = find(channelEnabled);
     eventsChannelPopupChIdxs = activeChIdxs;
     manualEventChannelIdx = activeChIdxs(1);
-    eventsChannelPopup = uicontrol('Parent', sidePanel, 'Style', 'popup', ...
+    eventsChannelPopup = uicontrol('Parent', eventsTab, 'Style', 'popup', ...
               'String', channelNames(activeChIdxs), ...
               'Position', getElementPosition('events_channel_popup'), ...
               'Callback', @eventsChannelPopupCallback, 'Tag', 'events_channel_popup', ...
               'Value', 1);
-      
-    % Добавление слайдера для времени
-    timeSlider = uicontrol('Parent', mainPanel, 'Style', 'slider', 'Position', getElementPosition('time_slider'), 'Min', 0, 'Max', 1, 'Value', 0, 'Callback', @timeSliderCallback, 'Tag', 'time_slider');
 
-    timeZeroText = uicontrol('Parent', mainPanel, 'Style', 'text', 'String', 't=0 @ rec:', 'Position', getElementPosition('time_zero_text'), 'HorizontalAlignment', 'left', 'Tag', 'time_zero_text');
-    timeZeroEdit = uicontrol('Parent', mainPanel, 'Style', 'edit', 'String', '0', 'Position', getElementPosition('time_zero_edit'), 'Callback', @timeZeroEditCallback, 'Tag', 'time_zero_edit');
+    bottomTabs = uitabgroup('Parent', bottomPanel, 'Units', 'normalized', ...
+        'Position', getElementPosition('bottom_tabs'), 'Tag', 'bottom_tabs', ...
+        'SelectionChangedFcn', @onBottomTabChanged);
+    freeNavTab = uitab(bottomTabs, 'Title', 'Free navigation', 'Tag', 'free_nav_tab');
+    eventsNavTab = uitab(bottomTabs, 'Title', 'Events', 'Tag', 'events_nav_tab');
+    stimuliNavTab = uitab(bottomTabs, 'Title', 'Stimuli', 'Tag', 'stimuli_nav_tab');
 
-    % Добавление выпадающего списка для выбора единиц времени
+    relativeTimeCheck = uicontrol('Parent', freeNavTab, 'Style', 'checkbox', 'String', 'Relative time', ...
+        'Position', getElementPosition('relative_time_check'), 'Value', visualSettings.relative_time_axis, ...
+        'Callback', @relativeTimeCheckboxCallback, 'Tag', 'relative_time_check');
+    timeSlider = uicontrol('Parent', freeNavTab, 'Style', 'slider', 'Position', getElementPosition('time_slider'), 'Min', 0, 'Max', 1, 'Value', 0, 'Callback', @timeSliderCallback, 'Tag', 'time_slider');
+    freeTimeEdit = uicontrol('Parent', freeNavTab, 'Style', 'edit', 'String', '0', 'Position', getElementPosition('free_time_edit'), 'Callback', @timeZeroEditCallback, 'Tag', 'free_time_edit');
+
+    eventNavSlider = uicontrol('Parent', eventsNavTab, 'Style', 'slider', 'Position', getElementPosition('event_nav_slider'), 'Min', 1, 'Max', 2, 'Value', 1, 'SliderStep', [1 1], 'Callback', @eventNavSliderCallback, 'Tag', 'event_nav_slider');
+    eventDeleteEdit = uicontrol('Parent', eventsNavTab, 'Style', 'edit', 'String', '1', 'Position', getElementPosition('event_delete_edit'), 'Callback', @eventEdited, 'Tag', 'event_delete_edit');
+
+    stimNavSlider = uicontrol('Parent', stimuliNavTab, 'Style', 'slider', 'Position', getElementPosition('stim_nav_slider'), 'Min', 1, 'Max', 2, 'Value', 1, 'SliderStep', [1 1], 'Callback', @stimNavSliderCallback, 'Tag', 'stim_nav_slider');
+    stimNavEdit = uicontrol('Parent', stimuliNavTab, 'Style', 'edit', 'String', '1', 'Position', getElementPosition('stim_nav_edit'), 'Callback', @stimNavEditCallback, 'Tag', 'stim_nav_edit');
+
     units = {'s', 'ms', 'min'};
-    timeUnitPopup = uicontrol('Parent', mainPanel, 'Style', 'popup', 'String', units, 'Position', getElementPosition('time_unit_popup'), 'Callback', @changeTimeUnit, 'Tag', 'time_unit_popup');
+    unitsText = uicontrol('Parent', bottomPanel, 'Style', 'text', 'String', 'Units', 'Position', getElementPosition('units_text'), 'Tag', 'units_text');
+    timeUnitPopup = uicontrol('Parent', bottomPanel, 'Style', 'popup', 'String', units, 'Position', getElementPosition('time_unit_popup'), 'Callback', @changeTimeUnit, 'Tag', 'time_unit_popup');
     index = find(strcmp(units, selectedUnit));
     set(timeUnitPopup, 'Value', index);
 
-    % Добавление выпадающего списка для выбора режима просмотра
-    timeCenterPopup = uicontrol('Parent', mainPanel, 'Style', 'popup', 'String', timeCenterNav('modes'), 'Position', getElementPosition('time_center_popup'), 'Value', 1, 'Callback', @changeTimeCenter, 'Tag', 'time_center_popup');
+    timeCenterPopup = uicontrol('Parent', f, 'Style', 'popup', 'String', timeCenterNav('modes'), ...
+        'Position', [1 1 1 1], 'Visible', 'off', 'Callback', @changeTimeCenter, 'Tag', 'time_center_popup');
 
-    % Путь к папке с иконками
-    assetsPath = getAssetsPath();
-    
-    % Кнопка для загрузки .mat файла
-    LoadMatFileBtn = uicontrol('Parent', mainPanel, 'Style', 'pushbutton', 'String', 'Load .mat File', 'Position', getElementPosition('load_mat_file_btn'), 'Callback', @OpenZavLfpFile, 'Tag', 'load_mat_file_btn');
-    btnIcon(LoadMatFileBtn, fullfile(assetsPath, 'load_mat_file_btn.png'), false);
-    
-    % Кнопка для менеджера файлов
-    FMbutton = uicontrol('Parent', mainPanel, 'Style', 'pushbutton', 'String', 'File Manager', 'Position', getElementPosition('fm_button'), 'Callback', @fileManagerBtnClb, 'Tag', 'fm_button');
-    btnIcon(FMbutton, fullfile(assetsPath, 'fm_button.png'), false);
-    
-    % Поля для выбора временного окна
-    TimeWindowText = uicontrol('Parent', mainPanel, 'Style', 'text', 'String', ['Time Window, ' selectedUnit ':'] , 'Position', getElementPosition('time_window_text'), 'Tag', 'time_window_text');
-    BeforeText = uicontrol('Parent', mainPanel, 'Style', 'text', 'String', 'before', 'Position', getElementPosition('before_text'), 'Tag', 'before_text');
-    AfterText = uicontrol('Parent', mainPanel, 'Style', 'text', 'String', 'after', 'Position', getElementPosition('after_text'), 'Tag', 'after_text');
-    timeBackEdit = uicontrol('Parent', mainPanel, 'Style', 'edit', 'String', num2str(time_back*timeUnitFactor), 'Position', getElementPosition('time_back_edit'), 'Callback', @timeBackEditCallback, 'Tag', 'time_back_edit');
-    timeForwardEdit = uicontrol('Parent', mainPanel, 'Style', 'edit', 'String', num2str(time_forward*timeUnitFactor), 'Position', getElementPosition('time_forward_edit'), 'Callback', @timeForwardEditCallback, 'Tag', 'time_forward_edit');
+    BeforeText = uicontrol('Parent', bottomPanel, 'Style', 'text', 'String', 'Before', 'Position', getElementPosition('before_text'), 'Tag', 'before_text');
+    AfterText = uicontrol('Parent', bottomPanel, 'Style', 'text', 'String', 'After', 'Position', getElementPosition('after_text'), 'Tag', 'after_text');
+    timeBackEdit = uicontrol('Parent', bottomPanel, 'Style', 'edit', 'String', num2str(time_back*timeUnitFactor), 'Position', getElementPosition('time_back_edit'), 'Callback', @timeBackEditCallback, 'Tag', 'time_back_edit');
+    timeForwardEdit = uicontrol('Parent', bottomPanel, 'Style', 'edit', 'String', num2str(time_forward*timeUnitFactor), 'Position', getElementPosition('time_forward_edit'), 'Callback', @timeForwardEditCallback, 'Tag', 'time_forward_edit');
 
-    % MUA
-    muaSettingsBtn = uicontrol('Parent', mainPanel, 'Style', 'pushbutton', 'String', 'MUA Settings', ...
-        'Position', getElementPosition('mua_settings_btn'), 'Callback', @(~,~)openMUASettingsGUI(), 'Tag', 'mua_settings_btn');
-    showSpikesButton = uicontrol('Parent', mainPanel, 'Style', 'checkbox', 'String', 'MUA', ...
-        'Position', getElementPosition('show_spikes_button'), 'Value', visualSettings.show_spikes, ...
-        'Callback', @ShowSpikesButtonCallback, 'Tag', 'show_spikes_button', 'Visible', 'on');
-    showCSDbutton = uicontrol('Parent', mainPanel, 'Style', 'checkbox', 'String', 'CSD', ...
+    leftTabs = uitabgroup('Parent', leftPanel, 'Units', 'normalized', ...
+        'Position', getElementPosition('left_tabs'), 'Tag', 'left_tabs', ...
+        'SelectionChangedFcn', @onLeftTabChanged);
+    overviewTab = uitab(leftTabs, 'Title', 'Overview', 'Tag', 'overview_tab');
+    analysisTab = uitab(leftTabs, 'Title', 'Response analysis', 'Tag', 'response_analysis_tab');
+
+    viewTitle = uicontrol('Parent', overviewTab, 'Style', 'text', 'String', 'View', ...
+        'Position', getElementPosition('view_section_title'), 'HorizontalAlignment', 'left', ...
+        'FontWeight', 'bold', 'Tag', 'view_section_title');
+    showStimButton = uicontrol('Parent', overviewTab, 'Style', 'checkbox', 'String', 'Stimuli', 'Position', getElementPosition('show_stim_button'), 'Value', visualSettings.stim_show, 'Callback', @ShowStimButtonCallback, 'Tag', 'show_stim_button');
+    showEventsButton = uicontrol('Parent', overviewTab, 'Style', 'checkbox', 'String', 'Events', 'Position', getElementPosition('show_events_button'), 'Value', visualSettings.events_show, 'Callback', @ShowEventsButtonCallback, 'Tag', 'show_events_button');
+    showCSDbutton = uicontrol('Parent', overviewTab, 'Style', 'checkbox', 'String', 'CSD', ...
         'Position', getElementPosition('show_csd_button'), ...
         'Callback', @ShowCSDButtonCallback, 'Tag', 'show_csd_button', 'Visible', 'on');
-    showEventsButton = uicontrol('Parent', mainPanel, 'Style', 'checkbox', 'String', 'Events', 'Position', getElementPosition('show_events_button'), 'Value', visualSettings.events_show, 'Callback', @ShowEventsButtonCallback, 'Tag', 'show_events_button');
-    showEventsLogoButton = uicontrol('Parent', mainPanel, 'Style', 'checkbox', 'String', 'Logo', 'Position', getElementPosition('show_events_logo_button'), 'Value', lines_and_styles.events_lines.LabelVisible, 'Callback', @ShowEventsLogoButtonCallback, 'Tag', 'show_events_logo_button');
-    showStimButton = uicontrol('Parent', mainPanel, 'Style', 'checkbox', 'String', 'Stim', 'Position', getElementPosition('show_stim_button'), 'Value', visualSettings.stim_show, 'Callback', @ShowStimButtonCallback, 'Tag', 'show_stim_button');
-    showStimLogoButton = uicontrol('Parent', mainPanel, 'Style', 'checkbox', 'String', 'Logo', 'Position', getElementPosition('show_stim_logo_button'), 'Value', lines_and_styles.stimulus_lines.LabelVisible, 'Callback', @ShowStimLogoButtonCallback, 'Tag', 'show_stim_logo_button');
-    showFullSignalCheckbox = uicontrol('Parent', mainPanel, 'Style', 'checkbox', 'String', 'Full signal', 'Position', getElementPosition('show_full_signal_checkbox'), 'Value', visualSettings.show_full_signal, 'Callback', @fullSignalCheckboxCallback, 'Tag', 'show_full_signal_checkbox');
-    showScaleBarsCheckbox = uicontrol('Parent', mainPanel, 'Style', 'checkbox', 'String', 'Scale bars', 'Position', getElementPosition('show_scale_bars_checkbox'), 'Value', visualSettings.show_scale_bars, 'Callback', @scaleBarsCheckboxCallback, 'Tag', 'show_scale_bars_checkbox');
-    showAmpLabelsCheckbox = uicontrol('Parent', mainPanel, 'Style', 'checkbox', 'String', 'Amp', ...
-        'Position', getElementPosition('show_amplitude_labels_checkbox'), ...
-        'Value', visualSettings.show_amplitude_labels, ...
-        'Callback', @ampLabelsCheckboxCallback, 'Tag', 'show_amplitude_labels_checkbox');
-    % Кнопки для навигации по времени
-    previousbutton = uicontrol('Parent', mainPanel, 'Style', 'pushbutton', 'String', 'Previous', 'Position', getElementPosition('previous_button'), 'Callback', {@shiftTime, -1, timeForwardEdit}, 'Tag', 'previous_button');
-    btnIcon(previousbutton, fullfile(assetsPath, 'previous_button.png'), false);
-    
-    nextbutton = uicontrol('Parent', mainPanel, 'Style', 'pushbutton', 'String', 'Next', 'Position', getElementPosition('next_button'), 'Callback', {@shiftTime, 1, timeForwardEdit}, 'Tag', 'next_button');
-    btnIcon(nextbutton, fullfile(assetsPath, 'next_button.png'), false);
+    showSpikesButton = uicontrol('Parent', overviewTab, 'Style', 'checkbox', 'String', 'MUA', ...
+        'Position', getElementPosition('show_spikes_button'), 'Value', visualSettings.show_spikes, ...
+        'Callback', @ShowSpikesButtonCallback, 'Tag', 'show_spikes_button', 'Visible', 'on');
+    muaSettingsBtn = uicontrol('Parent', overviewTab, 'Style', 'pushbutton', 'String', 'MUA Settings', ...
+        'Position', getElementPosition('mua_settings_btn'), 'Callback', @(~,~)openMUASettingsGUI(), 'Tag', 'mua_settings_btn');
+    csdSettingsBtn = uicontrol('Parent', overviewTab, 'Style', 'pushbutton', 'String', 'CSD settings', ...
+        'Position', getElementPosition('csd_settings_btn'), 'Callback', @openCsdSettingsFromPanel, 'Tag', 'csd_settings_btn');
+    previousbutton = uicontrol('Parent', freeNavTab, 'Style', 'pushbutton', 'String', '<', 'Position', getElementPosition('previous_button'), 'Callback', {@shiftTime, -1, timeForwardEdit}, 'Tag', 'previous_button');
+    nextbutton = uicontrol('Parent', freeNavTab, 'Style', 'pushbutton', 'String', '>', 'Position', getElementPosition('next_button'), 'Callback', {@shiftTime, 1, timeForwardEdit}, 'Tag', 'next_button');
+    eventPrevBtn = uicontrol('Parent', eventsNavTab, 'Style', 'pushbutton', 'String', '<', 'Position', getElementPosition('event_prev_button'), 'Callback', {@shiftTime, -1, timeForwardEdit}, 'Tag', 'event_prev_button');
+    eventNextBtn = uicontrol('Parent', eventsNavTab, 'Style', 'pushbutton', 'String', '>', 'Position', getElementPosition('event_next_button'), 'Callback', {@shiftTime, 1, timeForwardEdit}, 'Tag', 'event_next_button');
+    stimPrevBtn = uicontrol('Parent', stimuliNavTab, 'Style', 'pushbutton', 'String', '<', 'Position', getElementPosition('stim_prev_button'), 'Callback', {@shiftTime, -1, timeForwardEdit}, 'Tag', 'stim_prev_button');
+    stimNextBtn = uicontrol('Parent', stimuliNavTab, 'Style', 'pushbutton', 'String', '>', 'Position', getElementPosition('stim_next_button'), 'Callback', {@shiftTime, 1, timeForwardEdit}, 'Tag', 'stim_next_button');
 
-    yLimMinText = uicontrol('Parent', f, 'Style', 'text', 'String', 'Y min', 'Position', getElementPosition('y_lim_min_text'), 'HorizontalAlignment', 'center', 'Tag', 'y_lim_min_text');
-    yLimMinEdit = uicontrol('Parent', f, 'Style', 'edit', 'String', '0', 'Position', getElementPosition('y_lim_min_edit'), 'Callback', @yLimEditCallback, 'Tag', 'y_lim_min_edit');
-    yLimMaxText = uicontrol('Parent', f, 'Style', 'text', 'String', 'Y max', 'Position', getElementPosition('y_lim_max_text'), 'HorizontalAlignment', 'center', 'Tag', 'y_lim_max_text');
-    yLimMaxEdit = uicontrol('Parent', f, 'Style', 'edit', 'String', '1', 'Position', getElementPosition('y_lim_max_edit'), 'Callback', @yLimEditCallback, 'Tag', 'y_lim_max_edit');
-    yLimResetBtn = uicontrol('Parent', f, 'Style', 'pushbutton', 'String', 'Reset graph', 'Position', getElementPosition('y_lim_reset_btn'), 'Callback', @yLimResetCallback, 'Tag', 'y_lim_reset_btn');
-    fullTraceBtn = uicontrol('Parent', f, 'Style', 'pushbutton', 'String', 'Full trace', 'Position', getElementPosition('full_trace_btn'), 'Callback', @(~,~)toggleFullChannelTraceMode(), 'Tag', 'full_trace_btn');
+    yParamsTitle = uicontrol('Parent', overviewTab, 'Style', 'text', 'String', 'Y parameters', ...
+        'Position', getElementPosition('y_params_title'), 'HorizontalAlignment', 'left', ...
+        'FontWeight', 'bold', 'Tag', 'y_params_title');
+    yLimMaxText = uicontrol('Parent', overviewTab, 'Style', 'text', 'String', 'Y max', 'Position', getElementPosition('y_lim_max_text'), 'HorizontalAlignment', 'left', 'Tag', 'y_lim_max_text');
+    yLimMaxEdit = uicontrol('Parent', overviewTab, 'Style', 'edit', 'String', '1', 'Position', getElementPosition('y_lim_max_edit'), 'Callback', @yLimEditCallback, 'Tag', 'y_lim_max_edit');
+    yLimMinText = uicontrol('Parent', overviewTab, 'Style', 'text', 'String', 'Y min', 'Position', getElementPosition('y_lim_min_text'), 'HorizontalAlignment', 'left', 'Tag', 'y_lim_min_text');
+    yLimMinEdit = uicontrol('Parent', overviewTab, 'Style', 'edit', 'String', '0', 'Position', getElementPosition('y_lim_min_edit'), 'Callback', @yLimEditCallback, 'Tag', 'y_lim_min_edit');
+    manualYCheck = uicontrol('Parent', overviewTab, 'Style', 'checkbox', 'String', 'Manual', ...
+        'Position', getElementPosition('manual_y_check'), 'Value', viewerYlimManual, ...
+        'Callback', @manualYCheckboxCallback, 'Tag', 'manual_y_check');
+    shiftCoefText = uicontrol('Parent', overviewTab, 'Style', 'text', 'String', 'Ch. Shift', 'Position', getElementPosition('shift_coef_text'), 'HorizontalAlignment', 'left', 'Tag', 'shift_coef_text');
+    autoShiftCheck = uicontrol('Parent', overviewTab, 'Style', 'checkbox', 'String', 'Auto', ...
+        'Position', getElementPosition('auto_shift_check'), 'Value', visualSettings.auto_shift, ...
+        'Callback', @autoShiftCheckboxCallback, 'Tag', 'auto_shift_check');
+    shiftCoeffEdit = uicontrol('Parent', overviewTab, 'Style', 'edit', 'String', '200', 'Position', getElementPosition('shift_coeff_edit'), 'Callback', @shiftCoeffEditCallback, 'Tag', 'shift_coeff_edit');
+    yLimResetBtn = uicontrol('Parent', overviewTab, 'Style', 'pushbutton', 'String', 'Reset', 'Position', getElementPosition('y_lim_reset_btn'), 'Callback', @yLimResetCallback, 'Tag', 'y_lim_reset_btn');
 
-    % Окошко для выбора размера shiftCoeff
-    shiftCoefText = uicontrol('Parent', mainPanel, 'Style', 'text', 'String', 'Ch. Shift:', 'Position', getElementPosition('shift_coef_text'), 'Tag', 'shift_coef_text');
-    shiftCoeffEdit = uicontrol('Parent', mainPanel, 'Style', 'edit', 'String', '200', 'Position', getElementPosition('shift_coeff_edit'), 'Callback', @shiftCoeffEditCallback, 'Tag', 'shift_coeff_edit');
+    ensureSlopeMeasurementSettings();
+    if isempty(slope_measurement_results)
+        slope_measurement_results = struct('baseline_value', {}, 'slope_value', {}, ...
+            'peak_time', {}, 'peak_value', {}, 'onset_time', {}, 'onset_value', {}, ...
+            'onset_method', {}, 'metadata', {});
+    end
+    if isempty(analysis_smooth_enabled)
+        analysis_smooth_enabled = false;
+    end
+    if isempty(analysis_smooth_span)
+        analysis_smooth_span = 5;
+    end
+    if isempty(analysis_smooth_method)
+        analysis_smooth_method = 'moving';
+    end
+    viewerAnalysisActive = false;
+    viewerAnalysisCurrent = [];
+
+    analysisSubTabs = uitabgroup('Parent', analysisTab, 'Units', 'normalized', ...
+        'Position', [0 0 1 1], 'Tag', 'analysis_sub_tabs');
+    analysisManualTab = uitab(analysisSubTabs, 'Title', 'Manual', 'Tag', 'analysis_manual_tab');
+    analysisAutoTab = uitab(analysisSubTabs, 'Title', 'Automatic', 'Tag', 'analysis_automatic_tab');
+
+    uicontrol('Parent', analysisManualTab, 'Style', 'text', 'String', 'Channel:', ...
+        'Position', getElementPosition('analysis_channel_label'), 'HorizontalAlignment', 'left', 'Tag', 'analysis_channel_label');
+    analysisChannelPopup = uicontrol('Parent', analysisManualTab, 'Style', 'popupmenu', ...
+        'String', channelNames, 'Value', min(slope_measurement_settings.channel, numel(channelNames)), ...
+        'Position', getElementPosition('analysis_channel_popup'), 'Callback', @analysisChannelCallback, 'Tag', 'analysis_channel_popup');
+    uicontrol('Parent', analysisManualTab, 'Style', 'text', 'String', 'Polarity:', ...
+        'Position', getElementPosition('analysis_polarity_label'), 'HorizontalAlignment', 'left', 'Tag', 'analysis_polarity_label');
+    analysisPolarityPopup = uicontrol('Parent', analysisManualTab, 'Style', 'popupmenu', ...
+        'String', {'Positive', 'Negative'}, 'Value', strcmp(slope_measurement_settings.peak_polarity, 'negative') + 1, ...
+        'Position', getElementPosition('analysis_polarity_popup'), 'Callback', @analysisPolarityCallback, 'Tag', 'analysis_polarity_popup');
+    analysisSmoothCheck = uicontrol('Parent', analysisManualTab, 'Style', 'checkbox', 'String', 'Smoothing', ...
+        'Position', getElementPosition('analysis_smooth_check'), 'Value', analysis_smooth_enabled, ...
+        'Callback', @analysisSmoothCallback, 'Tag', 'analysis_smooth_check');
+    uicontrol('Parent', analysisManualTab, 'Style', 'text', 'String', 'Span:', ...
+        'Position', getElementPosition('analysis_span_label'), 'HorizontalAlignment', 'left', 'Tag', 'analysis_span_label');
+    analysisSpanEdit = uicontrol('Parent', analysisManualTab, 'Style', 'edit', ...
+        'String', num2str(analysis_smooth_span), 'Position', getElementPosition('analysis_span_edit'), ...
+        'Callback', @analysisSpanCallback, 'Tag', 'analysis_span_edit');
+    analysisMethodPopup = uicontrol('Parent', analysisManualTab, 'Style', 'popupmenu', ...
+        'String', {'Moving average', 'Median'}, 'Value', strcmp(analysis_smooth_method, 'median') + 1, ...
+        'Position', getElementPosition('analysis_method_popup'), 'Callback', @analysisMethodCallback, 'Tag', 'analysis_method_popup');
+    analysisShowBaseline = uicontrol('Parent', analysisManualTab, 'Style', 'checkbox', 'String', 'Baseline', ...
+        'Position', getElementPosition('analysis_show_baseline'), 'Value', slope_measurement_settings.show_baseline, ...
+        'Callback', @analysisShowCallback, 'Tag', 'analysis_show_baseline');
+    analysisShowPeak = uicontrol('Parent', analysisManualTab, 'Style', 'checkbox', 'String', 'Peak', ...
+        'Position', getElementPosition('analysis_show_peak'), 'Value', slope_measurement_settings.show_peak, ...
+        'Callback', @analysisShowCallback, 'Tag', 'analysis_show_peak');
+    analysisShowSlope = uicontrol('Parent', analysisManualTab, 'Style', 'checkbox', 'String', 'Slope', ...
+        'Position', getElementPosition('analysis_show_slope'), 'Value', slope_measurement_settings.show_slope, ...
+        'Callback', @analysisShowCallback, 'Tag', 'analysis_show_slope');
+    analysisShowOnset = uicontrol('Parent', analysisManualTab, 'Style', 'checkbox', 'String', 'Onset', ...
+        'Position', getElementPosition('analysis_show_onset'), 'Value', slope_measurement_settings.show_onset, ...
+        'Callback', @analysisShowCallback, 'Tag', 'analysis_show_onset');
+    analysisWindowTable = uitable('Parent', analysisManualTab, ...
+        'Position', getElementPosition('analysis_window_table'), ...
+        'ColumnName', {'Window', 'From, ms', 'To, ms'}, ...
+        'ColumnEditable', [false true true], ...
+        'Data', analysisWindowTableData(), ...
+        'CellEditCallback', @analysisWindowEdited, 'Tag', 'analysis_window_table');
+    uicontrol('Parent', analysisManualTab, 'Style', 'text', 'String', 'Slope:', ...
+        'Position', getElementPosition('analysis_slope_label'), 'HorizontalAlignment', 'left', 'Tag', 'analysis_slope_label');
+    analysisSlopeEdit = uicontrol('Parent', analysisManualTab, 'Style', 'edit', ...
+        'String', num2str(slope_measurement_settings.slope_percent), ...
+        'Position', getElementPosition('analysis_slope_edit'), 'Callback', @analysisSlopeCallback, 'Tag', 'analysis_slope_edit');
+    uicontrol('Parent', analysisManualTab, 'Style', 'text', 'String', 'Source:', ...
+        'Position', getElementPosition('analysis_source_label'), 'HorizontalAlignment', 'left', 'Tag', 'analysis_source_label');
+    analysisSourcePopup = uicontrol('Parent', analysisManualTab, 'Style', 'popupmenu', ...
+        'String', {'Stimuli', 'Events'}, 'Position', getElementPosition('analysis_source_popup'), ...
+        'Callback', @analysisSourceCallback, 'Tag', 'analysis_source_popup');
+    analysisCenterLabel = uicontrol('Parent', analysisManualTab, 'Style', 'text', 'String', '', ...
+        'Position', getElementPosition('analysis_center_label'), 'HorizontalAlignment', 'left', 'Tag', 'analysis_center_label');
+
+    uicontrol('Parent', analysisAutoTab, 'Style', 'text', ...
+        'String', 'Run Auto Event Detection, then measure every applied event with the same analysis settings.', ...
+        'Position', getElementPosition('analysis_detect_hint'), 'HorizontalAlignment', 'left', 'Tag', 'analysis_detect_hint');
+    uicontrol('Parent', analysisAutoTab, 'Style', 'pushbutton', 'String', 'Detect events...', ...
+        'Position', getElementPosition('analysis_detect_btn'), 'Callback', @analysisDetectCallback, 'Tag', 'analysis_detect_btn');
 
     % Окошко для выбора частоты дискретизации
-    FsText = uicontrol('Parent', mainPanel, 'Style', 'text', 'String', 'Fs:', 'Position', getElementPosition('fs_text'), 'Tag', 'fs_text');
-    FsCoeffEdit = uicontrol('Parent', mainPanel, 'Style', 'edit', 'String', '1000', 'Position', getElementPosition('fs_coeff_edit'), 'Callback', @FsCoeffEditCallback, 'Tag', 'fs_coeff_edit');
+    FsText = uicontrol('Parent', bottomPanel, 'Style', 'text', 'String', 'Fs:', 'Position', getElementPosition('fs_text'), 'Tag', 'fs_text');
+    FsCoeffEdit = uicontrol('Parent', bottomPanel, 'Style', 'edit', 'String', '1000', 'Position', getElementPosition('fs_coeff_edit'), 'Callback', @FsCoeffEditCallback, 'Tag', 'fs_coeff_edit');
     
-    %% Выпадающие меню
-    analysis_functions = {'Autodetection',...
-        '',...
-        'Z-score',...
-        '',...
-        'Spectral Density', ...
-        '', ...
-        'Analyze Responses', ...
-        '', ...
-        'Cross-Correlation', ...
-        '', ...
-        'MUA Cross-Correlation', ...
-        '', ...
-        'PCA', ...
-        '', ... % 'ICA', ... % в разработке
-        'Data Operations', ...
-        '', ...
-        'Compare average data', ...
-        '', ...
-        'Snapshot all frames', ...
-        '', ...
-        'Plot from Table'};
-    
-    % Создание выпадающего списка
-    analysis_menu = uicontrol('Style', 'listbox',...
-        'String', analysis_functions,...
-        'Visible', 'off', ...
-        'Position', getElementPosition('analysis_menu'),...
-        'Callback', @AnalysisMenuSelectionCallback, 'Tag', 'analysis_menu');
-    % Создание кнопки для активации выпадающего списка
-    analysisBtn = uicontrol('Style', 'pushbutton', 'String', 'Analysis',...
-        'Visible', 'on', ...
-        'Position', getElementPosition('analysis_btn'),...
-        'Callback', @showAnalysisMenu, 'Tag', 'analysis_btn');       
-    
-    % Список действий
-    file_functions = {'Open File', ...
-        '', ...
-        'Open Recent', ...
-        '', ...
-        'Load Last State', ...
-        '', ...
-        'Open event (.ev) file',...
-        '', ...
-        'Save File', ...
-        '', ...
-        'Save MUA', ...
-        '', ...
-        'File manager', ...
-        '', ...
-        'Open figure', ...
-        '', ...
-        'Convert to MAT File', ...
-        '----------', ...
-        'Save figure snapshot', ...
-        '', ...
-        'Load channel profile', ...
-        '', ...
-        'Clear channel profile', ...
-        '', ...
-        'Reorder channels'};
-        
-    % Создание выпадающего списка
-    file_menu = uicontrol('Style', 'listbox',...
-        'String', file_functions,...
-        'Visible', 'off', ...
-        'Position', getElementPosition('file_menu'),...
-        'Callback', @FileMenuSelectionCallback, 'Tag', 'file_menu');
-    
-    % Создание кнопки для активации выпадающего списка
-    fileBtn = uicontrol('Style', 'pushbutton', 'String', 'File',...
-        'Visible', 'on', ...
-        'Position', getElementPosition('file_btn'),...
-        'Callback', @showFileMenu, 'Tag', 'file_btn');
-                
-    view_functions = {'Hide Channel Settings', ...
-        '', ...
-        'Hide stimulus', ...
-        '', ...
-        'Hide full signal', ...
-        '', ...
-        'Manual channel shift', ...
-        '----------', ...
-        'Grid display', ...
-        'Full channel trace', ...
-        '', ...
-        '----------', ...
-        'Channels', ...
-        'Background', ...
-        '', ...
-        '----------', ...
-        'CSD', ...
-        'MUA', ...
-        'Stimulus', ...
-        'Events'};
-          
-    % Создание выпадающего списка
-    view_menu = uicontrol('Style', 'listbox',...
-        'String', view_functions,...
-        'Visible', 'off', ...
-        'Position', getElementPosition('view_menu'),...
-        'Callback', @ViewMenuSelectionCallback, 'Tag', 'view_menu');
-    
-    % Создание кнопки для активации выпадающего списка
-    viewBtn = uicontrol('Style', 'pushbutton', 'String', 'View',...
-        'Visible', 'on', ...
-        'Position', getElementPosition('view_btn'),...
-        'Callback', @showViewMenu, 'Tag', 'view_btn');          
-                
-    % Список настроек
-    options = {'Manual events settings',...
-        '',...
-        'Removal of Artifacts',...
-        '', ...
-        'Average subtraction', ...
-        '', ...
-        'Filtering', ...
-        '',...
-        'Edit events', ...
-        '', ...
-        'Edit stimulus times', ...
-        '', ...
-        'Mean Events', ...
-        '', ...
-        'Reset record''s settings'};
-   
-    % Создание выпадающего списка
-    opt_menu = uicontrol('Style', 'listbox',...
-              'String', options,...
-              'Visible', 'off', ...
-              'Position', getElementPosition('opt_menu'),...
-              'Callback', @OptionsSelectionCallback, 'Tag', 'opt_menu');
-    % Создание кнопки для активации выпадающего списка
-    OptBtn = uicontrol('Style', 'pushbutton', 'String', 'Options',...
-                    'Visible', 'on', ...
-                    'Position', getElementPosition('option_btn'),...
-                    'Callback', @showMenu, 'Tag', 'option_btn');
-    
-    % Список пунктов Help меню
-    help_functions = {'About Program', ...
-        '', ...
-        'About Current File', ...
-        '', ...
-        'Help'};
-    
-    % Создание выпадающего списка
-    help_menu = uicontrol('Style', 'listbox',...
-        'String', help_functions,...
-        'Visible', 'off', ...
-        'Position', getElementPosition('help_menu'),...
-        'Callback', @HelpMenuSelectionCallback, 'Tag', 'help_menu');
-    
-    % Создание кнопки для активации выпадающего списка
-    helpBtn = uicontrol('Style', 'pushbutton', 'String', 'Help',...
-        'Visible', 'on', ...
-        'Position', getElementPosition('help_btn'),...
-        'Callback', @showHelpMenu, 'Tag', 'help_btn');
+    fileMenu = uimenu(f, 'Label', 'File', 'Tag', 'file_menu');
+    uimenu(fileMenu, 'Label', 'Open...', 'Callback', @(~,~)OpenZavLfpFile([], []), 'Tag', 'open_action');
+    reloadMenu = uimenu(fileMenu, 'Label', 'Reload', 'Callback', @reloadCurrentFile, 'Tag', 'reload_action');
+    recentMenu = uimenu(fileMenu, 'Label', 'Open Recent', 'Tag', 'open_recent_menu');
+    uimenu(fileMenu, 'Label', 'Copy file name', 'Callback', @copyCurrentFileName, 'Separator', 'on', 'Tag', 'copy_file_name_action');
+    uimenu(fileMenu, 'Label', 'Copy file path', 'Callback', @copyCurrentFilePath, 'Tag', 'copy_file_path_action');
+    uimenu(fileMenu, 'Label', 'Copy file name and path', 'Callback', @copyCurrentFileNameAndPath, 'Tag', 'copy_file_name_path_action');
+    saveFileMenu = uimenu(fileMenu, 'Label', 'Save file...', 'Callback', @(~,~)saveMatFile(matFilePath), 'Tag', 'save_file_action');
+    convertMenu = uimenu(fileMenu, 'Label', 'Convert', 'Tag', 'convert_menu');
+    uimenu(convertMenu, 'Label', 'ABF...', 'Callback', @(~,~)convertAbf2zavGUI(), 'Tag', 'convert_abf_action');
+    uimenu(convertMenu, 'Label', 'Neuralynx...', 'Callback', @(~,~)convertNlx2zavGUI(), 'Tag', 'convert_nlx_action');
+    uimenu(convertMenu, 'Label', 'Open Ephys...', 'Callback', @(~,~)convertOEP2zavGUI(), 'Tag', 'convert_oep_action');
+    uimenu(fileMenu, 'Label', 'Save plot image...', 'Callback', @(~,~)saveMainAxisAs(), 'Tag', 'save_image_action');
+    uimenu(fileMenu, 'Label', 'Load events...', 'Callback', @(~,~)loadEvents([], []), 'Separator', 'on', 'Tag', 'load_events_action');
+    saveEventsMenu = uimenu(fileMenu, 'Label', 'Save events', 'Callback', @(~,~)saveEvents([], []), 'Tag', 'save_events_action');
+    saveEventsAsMenu = uimenu(fileMenu, 'Label', 'Save events as...', 'Callback', @(~,~)saveEvents([], []), 'Tag', 'save_events_as_action');
+    uimenu(fileMenu, 'Label', 'Close', 'Callback', @(~,~)close(f), 'Separator', 'on', 'Tag', 'close_action');
+    uimenu(fileMenu, 'Label', 'Exit', 'Callback', @(~,~)close(f), 'Tag', 'exit_action');
 
-                % Конец выпадающих меню
+    editMenu = uimenu(f, 'Label', 'Edit', 'Tag', 'edit_menu');
+    undoMenu = uimenu(editMenu, 'Label', 'Undo', 'Enable', 'off', 'Tag', 'undo_action');
+    redoMenu = uimenu(editMenu, 'Label', 'Redo', 'Enable', 'off', 'Tag', 'redo_action');
+
+    viewMenu = uimenu(f, 'Label', 'View', 'Tag', 'view_menu');
+    showStimuliMenu = uimenu(viewMenu, 'Label', 'Show stimuli', 'Checked', onOffChecked(visualSettings.stim_show), 'Callback', @ShowStimButtonCallback, 'Tag', 'show_stimuli_action');
+    showEventsMenu = uimenu(viewMenu, 'Label', 'Show events', 'Checked', onOffChecked(visualSettings.events_show), 'Callback', @ShowEventsButtonCallback, 'Tag', 'show_events_action');
+    showCsdMenu = uimenu(viewMenu, 'Label', 'Show CSD', 'Checked', 'off', 'Callback', @ShowCSDButtonCallback, 'Separator', 'on', 'Tag', 'show_csd_action');
+    uimenu(viewMenu, 'Label', 'CSD displaying...', 'Callback', @openCsdSettingsFromPanel, 'Tag', 'csd_display_action');
+    uimenu(viewMenu, 'Label', 'Lines and styles...', 'Callback', @(~,~)lineStyleGUI('stimulus_lines'), 'Tag', 'line_styles_action');
+    muaMenu = uimenu(viewMenu, 'Label', 'MUA...', 'Callback', @(~,~)openMUASettingsGUI(), 'Tag', 'mua_menu_action');
+    fullSignalMenu = uimenu(viewMenu, 'Label', 'Full signal', 'Checked', onOffChecked(visualSettings.show_full_signal), 'Callback', @(~,~)toggleFullSignal(), 'Separator', 'on', 'Tag', 'full_signal_action');
+    languageMenu = uimenu(viewMenu, 'Label', 'Language', 'Separator', 'on', 'Tag', 'language_menu');
+    uimenu(languageMenu, 'Label', 'English', 'Checked', 'on', 'Tag', 'language_english_action');
+    leftPanelMenu = uimenu(viewMenu, 'Label', 'Left panel', 'Checked', 'on', 'Callback', @toggleLeftPanelMenu, 'Separator', 'on', 'Tag', 'left_panel_action');
+    rightPanelMenu = uimenu(viewMenu, 'Label', 'Right panel', 'Checked', onOffChecked(visualSettings.side_panel_visible), 'Callback', @(~,~)showHideRightPanel(), 'Tag', 'right_panel_action');
+    bottomPanelMenu = uimenu(viewMenu, 'Label', 'Bottom panel', 'Checked', 'on', 'Callback', @toggleBottomPanelMenu, 'Tag', 'bottom_panel_action');
+
+    optionMenu = uimenu(f, 'Label', 'Option', 'Tag', 'option_menu');
+    uimenu(optionMenu, 'Label', 'Load channel settings...', 'Callback', @loadChannelSettingsFromDialog, 'Tag', 'load_settings_action');
+    uimenu(optionMenu, 'Label', 'Save channel settings', 'Callback', @(~,~)saveChannelSettings(), 'Tag', 'save_settings_action');
+    uimenu(optionMenu, 'Label', 'Save channel settings as...', 'Callback', @saveChannelSettingsAs, 'Tag', 'save_settings_as_action');
+    uimenu(optionMenu, 'Label', 'Filtering...', 'Callback', @openFilteringFromMenu, 'Separator', 'on', 'Tag', 'filtering_action');
+    uimenu(optionMenu, 'Label', 'Average subtraction...', 'Callback', @(~,~)SubMeanSettingsGUI(), 'Tag', 'average_subtraction_action');
+    uimenu(optionMenu, 'Label', 'Removal of Artifacts...', 'Callback', @(~,~)optionsRemovalArtifactsGUI(), 'Tag', 'artifact_removal_action');
+    uimenu(optionMenu, 'Label', 'Import events from stimuli...', 'Callback', @(~,~)importEventsFromSimulus(), 'Separator', 'on', 'Tag', 'import_stimuli_action');
+    uimenu(optionMenu, 'Label', 'Manual events settings...', 'Callback', @(~,~)addEventSettingsGUI(), 'Separator', 'on', 'Tag', 'manual_event_settings_action');
+    meanEventsMenu = uimenu(optionMenu, 'Label', 'Mean Events...', 'Callback', @(~,~)meanEventsCallback(), 'Separator', 'on', 'Tag', 'mean_events_action');
+    uimenu(optionMenu, 'Label', 'Reset Y limits', 'Callback', @yLimResetCallback, 'Separator', 'on', 'Tag', 'reset_y_action');
+
+    analysisMenu = uimenu(f, 'Label', 'Analysis', 'Tag', 'analysis_menu');
+    autodetectionMenu = uimenu(analysisMenu, 'Label', 'Autodetection...', 'Callback', @(~,~)openAutoEventDetectionWindow([], []), 'Tag', 'autodetection_action');
+    uimenu(analysisMenu, 'Label', 'Response analysis...', 'Callback', @(~,~)enterViewerAnalysis(), 'Separator', 'on', 'Tag', 'response_analysis_action');
+
+    settingsMenu = uimenu(f, 'Label', 'Settings', 'Tag', 'settings_menu');
+    uimenu(settingsMenu, 'Label', 'Settings...', 'Callback', @(~,~)showGlobalSettings(), 'Tag', 'settings_action');
+
+    helpMenu = uimenu(f, 'Label', 'Help', 'Tag', 'help_menu');
+    uimenu(helpMenu, 'Label', 'About EasyViewer', 'Callback', @(~,~)showAboutProgram(), 'Tag', 'about_action');
+    diagnosticsMenu = uimenu(helpMenu, 'Label', 'Diagnostics', 'Tag', 'diagnostics_menu');
+    uimenu(diagnosticsMenu, 'Label', 'Show log...', 'Callback', @(~,~)showAboutCurrentFile(), 'Tag', 'diagnostics_action');
+    uimenu(helpMenu, 'Label', 'Report a problem...', 'Callback', @(~,~)showHelp('signal_viewer'), 'Tag', 'report_problem_action');
+
+    rebuildRecentMenu();
+    setViewerMenusEnable('off');
     %%
     % Таблица для отображения событий с расширенными колонками
     event_table_data = [num2cell([]), num2cell([]), num2cell([]), num2cell([]), num2cell([])];    
-    eventTable = uitable('Parent', sidePanel, ...
+    eventTable = uitable('Parent', eventsTab, ...
                      'Position', getElementPosition('event_table'), ...
                      'ColumnName', {'Time', 'Comment', 'Amplitude', 'Channel', 'Source'}, ...
-                     'ColumnFormat', {'bank', 'char', 'bank', 'numeric', 'char'}, ... % Формат для отображения чисел
+                     'ColumnFormat', {'bank', 'char', 'bank', 'numeric', 'char'}, ...
                      'Data', event_table_data, ...
                      'ColumnEditable', [false true false false false], 'Tag', 'event_table', ...
                      'CellSelectionCallback', @eventTableSelectionChanged);
-                 
-    % Автоматический детектор событий
-    AutoEventDetectionBtn = uicontrol('Parent', sidePanel,'Style', 'pushbutton', 'String', 'Detect',...
+
+    eventAdd = uicontrol('Parent', eventsTab, 'Style', 'pushbutton', 'String', 'Add', 'Position', getElementPosition('event_add'), 'Callback', @addEvent, 'Tag', 'event_add');
+    DeleteEventBtn = uicontrol('Parent', eventsTab, 'Style', 'pushbutton', 'String', 'Delete', 'Position', getElementPosition('delete_event_btn'), 'Callback', @deleteEvent, 'Tag', 'delete_event_btn');
+    clearTableBtn = uicontrol('Parent', eventsTab, 'Style', 'pushbutton', 'String', 'Clear', 'Position', getElementPosition('clear_table_btn'), 'Callback', @clearTable, 'Tag', 'clear_table_btn');
+    MeanEventsBtn = uicontrol('Parent', eventsTab, 'Style', 'pushbutton', 'String', 'Average', 'Position', getElementPosition('mean_events_btn'), 'Callback', @meanEventsCallback, 'Tag', 'mean_events_btn');
+    loadEventsBtn = uicontrol('Parent', eventsTab, 'Style', 'pushbutton', 'String', 'Load', 'Position', getElementPosition('load_events_btn'), 'Callback', @loadEvents, 'Tag', 'load_events_btn');
+    saveEventsBtn = uicontrol('Parent', eventsTab, 'Style', 'pushbutton', 'String', 'Save', 'Position', getElementPosition('save_events_btn'), 'Callback', @saveEvents, 'Tag', 'save_events_btn');
+    shiftEventsBtn = uicontrol('Parent', eventsTab, 'Style', 'pushbutton', 'String', 'Shift', 'Position', getElementPosition('shift_events_btn'), 'Callback', @shiftEventsCallback, 'Tag', 'shift_events_btn');
+    AutoEventDetectionBtn = uicontrol('Parent', eventsTab,'Style', 'pushbutton', 'String', 'Auto',...
         'Position', getElementPosition('auto_event_detection_btn'), 'Callback', @openAutoEventDetectionWindow, 'Tag', 'auto_event_detection_btn');
-    
-    EditEventsBtn = uicontrol('Parent', sidePanel, 'Style', 'pushbutton', 'String', 'Edit', ...
-        'Position', getElementPosition('edit_events_btn'), 'Callback', @(~,~)editEventsGUI(), 'Tag', 'edit_events_btn');
-    
-    % Кнопки и поля для управления событиями    
-    DeleteEventBtn = uicontrol('Parent', sidePanel, 'Style', 'pushbutton', 'String', 'Delete', 'Position', getElementPosition('delete_event_btn'), 'Callback', @deleteEvent, 'Tag', 'delete_event_btn');
-    eventDeleteEdit = uicontrol('Parent', sidePanel, 'Style', 'edit', 'Position', getElementPosition('event_delete_edit'), 'Callback', @eventEdited, 'Tag', 'event_delete_edit');
+    meanEventsWindowText = uicontrol('Parent', eventsTab, 'Style', 'text', 'String', 'Window(+/-, s):', 'Position', getElementPosition('mean_events_window_text'), 'visible', 'off', 'Tag', 'mean_events_window_text');
+    meanEventsWindowEdit = uicontrol('Parent', eventsTab, 'Style', 'edit', 'String', '1', 'Position', getElementPosition('mean_events_window_edit'), 'visible', 'off', 'Tag', 'mean_events_window_edit');
 
-    % Clear Table
-    clearTableBtn = uicontrol('Parent', sidePanel, 'Style', 'pushbutton', 'String', 'Clear', 'Position', getElementPosition('clear_table_btn'), 'Callback', @clearTable, 'Tag', 'clear_table_btn');
-    
-    % Add event
-    eventAdd = uicontrol('Parent', sidePanel, 'Style', 'pushbutton', 'String', 'Add', 'Position', getElementPosition('event_add'), 'Callback', @addEvent, 'Tag', 'event_add');
+    stimulusTable = uitable('Parent', stimuliTab, ...
+                     'Position', getElementPosition('stimulus_table'), ...
+                     'ColumnName', {'N', 'Time', 'Channel'}, ...
+                     'ColumnFormat', {'numeric', 'bank', 'numeric'}, ...
+                     'Data', cell(0, 3), ...
+                     'ColumnEditable', [false true true], 'Tag', 'stimulus_table', ...
+                     'CellSelectionCallback', @stimulusTableSelectionChanged, ...
+                     'CellEditCallback', @stimulusTableEdited);
+    stimAddBtn = uicontrol('Parent', stimuliTab, 'Style', 'pushbutton', 'String', 'Add', 'Position', getElementPosition('stim_add_btn'), 'Callback', @addStimulus, 'Tag', 'stim_add_btn');
+    stimDeleteBtn = uicontrol('Parent', stimuliTab, 'Style', 'pushbutton', 'String', 'Delete', 'Position', getElementPosition('stim_delete_btn'), 'Callback', @deleteStimuli, 'Tag', 'stim_delete_btn');
+    stimClearBtn = uicontrol('Parent', stimuliTab, 'Style', 'pushbutton', 'String', 'Clear', 'Position', getElementPosition('stim_clear_btn'), 'Callback', @clearStimuli, 'Tag', 'stim_clear_btn');
+    stimMeanBtn = uicontrol('Parent', stimuliTab, 'Style', 'pushbutton', 'String', 'Average', 'Position', getElementPosition('stim_mean_btn'), 'Callback', @meanEventsCallback, 'Tag', 'stim_mean_btn');
+    stimLoadBtn = uicontrol('Parent', stimuliTab, 'Style', 'pushbutton', 'String', 'Load', 'Position', getElementPosition('stim_load_btn'), 'Callback', @loadStimuli, 'Tag', 'stim_load_btn');
+    stimSaveBtn = uicontrol('Parent', stimuliTab, 'Style', 'pushbutton', 'String', 'Save', 'Position', getElementPosition('stim_save_btn'), 'Callback', @saveStimuli, 'Tag', 'stim_save_btn');
+    stimShiftBtn = uicontrol('Parent', stimuliTab, 'Style', 'pushbutton', 'String', 'Shift', 'Position', getElementPosition('stim_shift_btn'), 'Callback', @shiftStimuliCallback, 'Tag', 'stim_shift_btn');
+    stimAutoBtn = uicontrol('Parent', stimuliTab, 'Style', 'pushbutton', 'String', 'Auto', 'Position', getElementPosition('stim_auto_btn'), 'Callback', @(~,~)importEventsFromSimulus(), 'Tag', 'stim_auto_btn');
 
-    % Кнопка для сохранения событий
-    saveEventsBtn = uicontrol('Parent', sidePanel, 'Style', 'pushbutton', 'String', 'Save', 'Position', getElementPosition('save_events_btn'), 'Callback', @saveEvents, 'Tag', 'save_events_btn');
-
-    % Кнопка для загрузки событий
-    loadEventsBtn = uicontrol('Parent', sidePanel, 'Style', 'pushbutton', 'String', 'Load', 'Position', getElementPosition('load_events_btn'), 'Callback', @loadEvents, 'Tag', 'load_events_btn');
-
-    % Кнопка и окно ввода для 'Mean Events'
-    MeanEventsBtn = uicontrol('Parent', sidePanel, 'Style', 'pushbutton', 'String', 'Mean', 'Position', getElementPosition('mean_events_btn'), 'Callback', @meanEventsCallback, 'Tag', 'mean_events_btn');
-    meanEventsWindowText = uicontrol('Parent', sidePanel, 'Style', 'text', 'String', 'Window(+/-, s):', 'Position', getElementPosition('mean_events_window_text'), 'visible', 'off', 'Tag', 'mean_events_window_text');
-    meanEventsWindowEdit = uicontrol('Parent', sidePanel, 'Style', 'edit', 'String', '1', 'Position', getElementPosition('mean_events_window_edit'), 'visible', 'off', 'Tag', 'mean_events_window_edit'); % Окно ввода временного окна (скрыл)
+    measurementsTable = uitable('Parent', measurementsTab, ...
+        'Position', getElementPosition('measurements_table'), ...
+        'ColumnName', {'Stimulus', 'Slope', 'Peak Time (rel)', 'Peak Time (abs)', 'Peak Amplitude', 'Peak Value (rel)', 'Onset Time (rel)', 'Onset Time (abs)', 'Peak - Onset', 'Baseline', 'Channel', 'Stim Time', 'Info'}, ...
+        'Data', cell(0, 13), 'Tag', 'measurements_table', ...
+        'CellSelectionCallback', @measurementsTableSelected);
+    uicontrol('Parent', measurementsTab, 'Style', 'pushbutton', 'String', 'Add', ...
+        'Position', getElementPosition('measurements_add_btn'), 'Callback', @measurementsAddCallback, 'Tag', 'measurements_add_btn');
+    uicontrol('Parent', measurementsTab, 'Style', 'pushbutton', 'String', 'Delete', ...
+        'Position', getElementPosition('measurements_delete_btn'), 'Callback', @measurementsDeleteCallback, 'Tag', 'measurements_delete_btn');
+    uicontrol('Parent', measurementsTab, 'Style', 'pushbutton', 'String', 'Measure all', ...
+        'Position', getElementPosition('measurements_all_btn'), 'Callback', @measurementsAllCallback, 'Tag', 'measurements_all_btn');
+    uicontrol('Parent', measurementsTab, 'Style', 'pushbutton', 'String', 'Clear', ...
+        'Position', getElementPosition('measurements_clear_btn'), 'Callback', @measurementsClearCallback, 'Tag', 'measurements_clear_btn');
+    uicontrol('Parent', measurementsTab, 'Style', 'pushbutton', 'String', 'Save...', ...
+        'Position', getElementPosition('measurements_save_btn'), 'Callback', @measurementsSaveCallback, 'Tag', 'measurements_save_btn');
     
     % Применяем полное состояние боковой панели после создания всех элементов
     if ~visualSettings.side_panel_visible
         set(plotPanel,'Position', multiax_position_b);
     end
     
-    % Обновляем текст в меню View в соответствии с состоянием
-    if visualSettings.side_panel_visible
-        view_functions{1} = 'Hide Channel Settings';
-    else
-        view_functions{1} = 'View Channel Settings';
-    end
-    if visualSettings.show_full_signal
-        view_functions{5} = 'Hide full signal';
-    else
-        view_functions{5} = 'Show full signal';
-    end
-    if visualSettings.auto_shift
-        view_functions{7} = 'Manual channel shift';
-    else
-        view_functions{7} = 'Auto channel shift';
-    end
     normalizeViewerDisplayMode();
-    syncViewerDisplayModeMenuLabel();
-    set(view_menu, 'String', view_functions);
+    syncViewMenuChecks();
 
     f.WindowButtonDownFcn = @(src, event)ButtonDownFcn(multiax, f);
     f.WindowButtonMotionFcn = @(src, event)ButtonMotionFcn(multiax, f);
@@ -777,16 +773,23 @@ function signalViewerGUI(filePath)
         elseif ismember('shift', modifiers) % Добавление события по клику (та же логика, что у маркера)
             cp = get(clickAx, 'CurrentPoint');
             x = decodePlotClickX(cp(1, 1), clickAx);
-            time_origin = chosen_time_interval(1);
+            time_origin = viewerTimeOrigin();
             t_absolute = time_origin + x / timeUnitFactor;
             addEventAtTime(t_absolute);
         elseif add_event_pending
             cp = get(clickAx, 'CurrentPoint');
             x = decodePlotClickX(cp(1, 1), clickAx);
-            time_origin = chosen_time_interval(1);
+            time_origin = viewerTimeOrigin();
             t_absolute = time_origin + x / timeUnitFactor;
             addEventAtTime(t_absolute);
             add_event_pending = false;
+        elseif add_stim_pending
+            cp = get(clickAx, 'CurrentPoint');
+            x = decodePlotClickX(cp(1, 1), clickAx);
+            time_origin = viewerTimeOrigin();
+            t_absolute = time_origin + x / timeUnitFactor;
+            addStimulusAtTime(t_absolute);
+            add_stim_pending = false;
         end
     end
 
@@ -807,7 +810,7 @@ function signalViewerGUI(filePath)
     
     function ButtonMotionFcn(ax, fig)
         modifiers = get(fig, 'CurrentModifier');
-        need_plus = add_event_pending || ismember('control', modifiers) || ismember('shift', modifiers);
+        need_plus = add_event_pending || add_stim_pending || ismember('control', modifiers) || ismember('shift', modifiers);
         if need_plus
             set(fig, 'Pointer', 'crosshair');
         else
@@ -817,7 +820,7 @@ function signalViewerGUI(filePath)
     
     function ButtonUpFcn(ax, fig)
         modifiers = get(fig, 'CurrentModifier');
-        need_plus = add_event_pending || ismember('control', modifiers) || ismember('shift', modifiers);
+        need_plus = add_event_pending || add_stim_pending || ismember('control', modifiers) || ismember('shift', modifiers);
         if ~need_plus
             set(fig, 'Pointer', 'arrow');
         end
@@ -941,80 +944,11 @@ function signalViewerGUI(filePath)
         end
     end
 
-    % Функция для сброса графических параметров
     function resetGraphParameters()
-        try
-        % Код для сброса параметров здесь
-        set(opt_menu, 'Visible', 'off'); % Скрыть меню
-        menu_visible = false;
-        
-        set(file_menu, 'Visible', 'off'); % Скрыть меню
-        file_menu_visible = false;
-        
-        set(view_menu, 'Visible', 'off'); % Скрыть меню
-        view_menu_visible = false;
-        
-        set(analysis_menu, 'Visible', 'off'); % Скрыть меню
-        analysis_menu_visible = false;
-        
-        set(help_menu, 'Visible', 'off'); % Скрыть меню
-        help_menu_visible = false;
-        
-        catch
-            debugState('resetGraphParameters', 'bravo 5')
-        end
     end
 
-    function AnalysisMenuSelectionCallback(src, ~)
-        val = src.Value;
-        str = src.String;
-        selectedOption = str{val};
-        dont_close_menu = false;
-        
-        switch selectedOption            
-            case analysis_functions{1}% Auto event detection
-                openAutoEventDetectionWindow();
-            case analysis_functions{3} 
-                ZScoreGUI();
-%                 ICAazGUI();  
-            case analysis_functions{5}
-                % отображение спектральной плотности текущего сигнала
-                spectralDensityGUI();  
-            case analysis_functions{7}% Signal Analysis
-                openSignalAnalysisWindow();
-            case analysis_functions{9}
-                eventCrossCorrelationGUI();
-            case analysis_functions{11}
-                muaCrossCorrelationGUI();
-            % case analysis_functions{13}% ICA анализ  
-            %     ICAazGUI();
-            case analysis_functions{13}% PCA analysis
-                PCAazGUI();
-            case analysis_functions{15}
-                performChannelOperationsGUI();
-            case analysis_functions{17}
-                dataComparerGUI();
-            case analysis_functions{19}
-                set(opt_menu, 'Visible', 'off');
-                menu_visible = false;
-                set(file_menu, 'Visible', 'off');
-                file_menu_visible = false;
-                set(view_menu, 'Visible', 'off');
-                view_menu_visible = false;
-                set(analysis_menu, 'Visible', 'off');
-                analysis_menu_visible = false;
-                set(help_menu, 'Visible', 'off');
-                help_menu_visible = false;
-                snapshotAllFrames(f, @updatePlot, @shiftTime, timeForwardEdit);
-            case analysis_functions{21}
-                plotFromTableGUI();
-            case ''
-                dont_close_menu = true;
-        end    
-        debugState('AnalysisMenuSelectionCallback', 'Selected: %s', selectedOption);        
-        if ~dont_close_menu
-            resetGraphParameters()
-        end
+    function AnalysisMenuSelectionCallback(~, ~)
+
     end
     
     function showImportFormatDialog()
@@ -1039,46 +973,89 @@ function signalViewerGUI(filePath)
         end
     end
     
-    % Обратный вызов выпадающего списка
-    function FileMenuSelectionCallback(src, ~)
-        val = src.Value;
-        str = src.String;
-        selectedOption = str{val};
-        dont_close_menu = false;
-        switch selectedOption
-            case file_functions{1}
-                OpenZavLfpFile([], []);
-            case file_functions{3}
-                showRecentFilesDialog(lastOpenedFiles, @loadMatFile);
-            case file_functions{5}
-                autoOpenLastFile(true);
-            case file_functions{7}
-                loadEvents([], []);
-            case file_functions{9}
-                saveMatFile(matFilePath);
-            case file_functions{11}
-                saveMUA();
-            case file_functions{13}
-                fileManagerBtnClb([], []);
-            case file_functions{15}
-                openFigureWithFileDialog();
-            case file_functions{17}
-                showImportFormatDialog();
-            case file_functions{19}
-                saveMainAxisAs();
-            case file_functions{21}
-                loadChannelProfile();
-            case file_functions{23}
-                clearChannelProfile();
-            case file_functions{25}
-                reorderChannelsGUI();
-            case ''
-                dont_close_menu = true;
+    function reloadCurrentFile(~, ~)
+        loadMatFile(matFilePath);
+    end
+
+    function copyCurrentFileName(~, ~)
+        clipboard('copy', matFileName);
+    end
+
+    function copyCurrentFilePath(~, ~)
+        clipboard('copy', matFilePath);
+    end
+
+    function copyCurrentFileNameAndPath(~, ~)
+        clipboard('copy', [matFileName, ' — ', matFilePath]);
+    end
+
+    function rebuildRecentMenu()
+        delete(get(recentMenu, 'Children'));
+        for i = numel(lastOpenedFiles):-1:1
+            recentPath = lastOpenedFiles{i};
+            uimenu(recentMenu, 'Label', recentPath, 'Callback', @(~,~)loadMatFile(recentPath));
         end
-        debugState('FileMenuSelectionCallback', 'Selected: %s', selectedOption);
-        if ~dont_close_menu
-            resetGraphParameters()
+    end
+
+    function loadChannelSettingsFromDialog(~, ~)
+        [file, path] = uigetfile('*.stn', 'Load channel settings', fileparts(matFilePath));
+        if isequal(file, 0)
+            return;
         end
+        channelSettingsFilePath = fullfile(path, file);
+        loadSettingsFile();
+        updateChannelSelection();
+    end
+
+    function saveChannelSettingsAs(~, ~)
+        saveChannelSettings();
+        [file, path] = uiputfile('*.stn', 'Save channel settings as', channelSettingsFilePath);
+        if isequal(file, 0)
+            return;
+        end
+        copyfile(channelSettingsFilePath, fullfile(path, file));
+    end
+
+    function openFilteringFromMenu(~, ~)
+        wasApplied = setupSignalFilteringGUI();
+        if wasApplied
+            updateTable();
+            updatePlot('filter_change');
+        end
+    end
+
+    function toggleLeftPanelMenu(~, ~)
+        leftVisible = strcmp(get(leftPanel, 'Visible'), 'on');
+        set(leftPanel, 'Visible', onOffChecked(~leftVisible));
+        set(leftPanelMenu, 'Checked', onOffChecked(~leftVisible));
+    end
+
+    function toggleBottomPanelMenu(~, ~)
+        bottomVisible = strcmp(get(bottomPanel, 'Visible'), 'on');
+        set(bottomPanel, 'Visible', onOffChecked(~bottomVisible));
+        set(bottomPanelMenu, 'Checked', onOffChecked(~bottomVisible));
+    end
+
+    function checked = onOffChecked(flag)
+        checked = 'off';
+        if flag
+            checked = 'on';
+        end
+    end
+
+    function syncViewMenuChecks()
+        set(showStimuliMenu, 'Checked', onOffChecked(visualSettings.stim_show));
+        set(showEventsMenu, 'Checked', onOffChecked(visualSettings.events_show));
+        set(showCsdMenu, 'Checked', onOffChecked(visualSettings.show_CSD));
+        set(fullSignalMenu, 'Checked', onOffChecked(visualSettings.show_full_signal));
+        set(rightPanelMenu, 'Checked', onOffChecked(visualSettings.side_panel_visible));
+        set(leftPanelMenu, 'Checked', get(leftPanel, 'Visible'));
+        set(bottomPanelMenu, 'Checked', get(bottomPanel, 'Visible'));
+    end
+
+    function setViewerMenusEnable(mode)
+        set([reloadMenu, saveFileMenu, saveEventsMenu, saveEventsAsMenu, viewMenu, optionMenu, analysisMenu, muaMenu, meanEventsMenu, autodetectionMenu], 'Enable', mode);
+        set(fileMenu, 'Enable', 'on');
     end
 
     function loadChannelProfile()
@@ -1134,8 +1111,7 @@ function signalViewerGUI(filePath)
     end
 
     function syncViewerDisplayModeMenuLabel()
-        labels = {'Grid display', 'Linear display'};
-        updateViewMenuLabel(9, labels{1 + isViewerGridDisplayActive()});
+        syncViewMenuChecks();
     end
 
 
@@ -1150,6 +1126,7 @@ function signalViewerGUI(filePath)
                 syncTimeCenterPopup();
                 changeTimeCenter(timeCenterPopup);
                 syncEventTable();
+                syncStimTable();
                 updatePlot('visual');
             end
         end
@@ -1188,118 +1165,35 @@ function signalViewerGUI(filePath)
 
     end
 
-    % Обратный вызов выпадающего списка
-    function ViewMenuSelectionCallback(src, ~)
-        val = src.Value;
-        str = src.String;
-        selectedOption = str{val};
-        dont_close_menu = false;
-        switch selectedOption
-            case view_functions{1}
-                showHideSidePanel();
-            case view_functions{3}
-                showHideStimulus()
-            case view_functions{5}
-                toggleFullSignal()
-            case view_functions{7}
-                toggleAutoShift()
-            case view_functions{8}
-                % separator
-            case view_functions{9}
-                toggleViewerDisplayMode();
-            case view_functions{10}
-                toggleFullChannelTraceMode();
-            case view_functions{12}
-                % separator
-            case view_functions{13}
-                openChannelColorPalette();
-            case view_functions{14}
-                openBackgroundColorPalette();
-            case view_functions{16}
-                % separator
-            case view_functions{17}
-                CSDSettingsGUI();
-                updateTable();
-            case view_functions{18}
-                openMUASettingsGUI();
-            case view_functions{19}
-                lineStyleGUI('stimulus_lines')
-            case view_functions{20}
-                lineStyleGUI('events_lines')
-            case ''
-            dont_close_menu = true;
-        end
-        debugState('ViewMenuSelectionCallback', 'Selected: %s', selectedOption);
-        if ~dont_close_menu
-            resetGraphParameters()
-        end
-    end
-    % Обратный вызов выпадающего списка
-    function OptionsSelectionCallback(src, ~)
-        val = src.Value;
-        str = src.String;
-        selectedOption = str{val};
-        dont_close_menu = false;
-        switch selectedOption
-            case options{1}% Add event options
-                addEventSettingsGUI();
-            case options{3}
-                optionsRemovalArtifactsGUI();                       
-            case options{5} %'Subtract mean ...'
-                % вызов функции для Subtract mean ...
-                SubMeanSettingsGUI();
-                updateTable();
-            case options{7}%'Filtering ...'
-                wasApplied = setupSignalFilteringGUI();
-                if wasApplied
-                    updateTable();
-                    updatePlot('filter_change');
-                end
-            case options{9}%'Edit events'
-                editEventsGUI();
-            case options{11}
-                editStimulusTimesGUI();
-            case options{13}%'Mean Events'    
-                setupMeanEventsGUI();
-            case options{15}%'Reset record''s settings'
-                resetRecordSettings();
-            case ''
-            dont_close_menu = true;
-        end
-        debugState('OptionsSelectionCallback', 'Selected: %s', selectedOption);
-        if ~dont_close_menu
-            resetGraphParameters()
-        end
-    end
     
     % вызов файл-менеджера
     function fileManagerBtnClb(~, ~)
         fileManagerGUI();
     end
     
-    function showHideSidePanel()
+    function showHideRightPanel()
         
         if visualSettings.side_panel_visible
-            debugState('showHideSidePanel', 'Hiding Side Panel')
-            set(sidePanel, 'Visible', 'off');
+            debugState('showHideRightPanel', 'Hiding Side Panel')
+            set(rightPanel, 'Visible', 'off');
             set(plotPanel,'Position', multiax_position_b);
             str_out = 'View Channel Settings';
         else
-            debugState('showHideSidePanel', 'Showing Side Panel')
-            set(sidePanel, 'Visible', 'on');            
+            debugState('showHideRightPanel', 'Showing Side Panel')
+            set(rightPanel, 'Visible', 'on');            
             set(plotPanel,'Position', multiax_position_a);
             str_out = 'Hide Channel Settings';
         end
 
-        updateViewMenuLabel(1, str_out);
         visualSettings.side_panel_visible = ~visualSettings.side_panel_visible;
+        syncViewMenuChecks();
         
         % Обновляем текст кнопки переключения
-        if exist('sidePanelToggleBtn', 'var') && isvalid(sidePanelToggleBtn)
+        if exist('rightPanelToggleBtn', 'var') && isvalid(rightPanelToggleBtn)
             if visualSettings.side_panel_visible
-                set(sidePanelToggleBtn, 'String', '×');
+                set(rightPanelToggleBtn, 'String', '×');
             else
-                set(sidePanelToggleBtn, 'String', '□');
+                set(rightPanelToggleBtn, 'String', '□');
             end
         end
         
@@ -1307,8 +1201,8 @@ function signalViewerGUI(filePath)
         save(SettingsFilepath, 'visualSettings', '-append');
     end
 
-    function toggleSidePanelCallback(~, ~)
-        showHideSidePanel();
+    function toggleRightPanelCallback(~, ~)
+        showHideRightPanel();
     end
 
     function showHideStimulus()
@@ -1323,7 +1217,8 @@ function signalViewerGUI(filePath)
     end
 
     function toggleFullSignal()
-        toggleVisualSetting('show_full_signal', showFullSignalCheckbox, true, 5, {'Show full signal','Hide full signal'});
+        toggleVisualSetting('show_full_signal', [], true, 5, {'Show full signal','Hide full signal'});
+        syncViewMenuChecks();
         updatePlot('ylim_shift')
     end
 
@@ -1334,7 +1229,8 @@ function signalViewerGUI(filePath)
             debugState('toggleAutoShift', 'Enabling auto channel shift')
         end
 
-        toggleVisualSetting('auto_shift', [], true, 7, {'Auto channel shift','Manual channel shift'});
+        toggleVisualSetting('auto_shift', autoShiftCheck, true, 7, {'Auto channel shift','Manual channel shift'});
+        syncYShiftControls();
         updatePlot('ylim_shift')
     end
 
@@ -1347,27 +1243,19 @@ function signalViewerGUI(filePath)
         if nargin >= 3 && ~isempty(uiHandle) && isvalid(uiHandle)
             set(uiHandle, 'Value', visualSettings.(fieldName));
         end
-        if nargin >= 5 && ~isempty(updateMenuIndex) && ~isempty(labels)
-            updateViewMenuLabel(updateMenuIndex, labels{visualSettings.(fieldName) + 1});
-        end
+        syncViewMenuChecks();
         if saveFlag
             save(SettingsFilepath, 'visualSettings', '-append');
-        end
-    end
-
-    function updateViewMenuLabel(index, label)
-        if index > 0 && index <= numel(view_functions)
-            view_functions{index} = label;
-            set(view_menu, 'String', view_functions);
         end
     end
 
     function toggleFullChannelTraceMode()
         if full_channel_trace_state.active
             full_channel_trace_state.active = false;
-            setUIControlsEnable({sidePanel, mainPanel}, 'on');
-            set([yLimMinText, yLimMinEdit, yLimMaxText, yLimMaxEdit, yLimResetBtn, fullTraceBtn], 'Enable', 'on');
+            setUIControlsEnable({leftPanel, rightPanel, bottomPanel}, 'on');
+            set([yLimMinText, yLimMinEdit, yLimMaxText, yLimMaxEdit, yLimResetBtn], 'Enable', 'on');
             set([yLimMinText, yLimMinEdit, yLimMaxText, yLimMaxEdit], 'Visible', 'on');
+            syncYShiftControls();
             updatePlot('full_rebuild');
             return;
         end
@@ -1387,9 +1275,8 @@ function signalViewerGUI(filePath)
         mainPlotGfx = emptyMainPlotGfx();
         viewerPlotDataCache = [];
         plot(multiax, traceData.time, traceData.signal, 'Color', [0 0 0], 'LineWidth', 1);
-        setUIControlsEnable({sidePanel, mainPanel}, 'off');
+        setUIControlsEnable({leftPanel, rightPanel, bottomPanel}, 'off');
         set(yLimResetBtn, 'Enable', 'on');
-        set(fullTraceBtn, 'Visible', 'off');
         set([yLimMinText, yLimMinEdit, yLimMaxText, yLimMaxEdit], 'Visible', 'off');
         set(multiax, ...
             'XTickMode', 'auto', ...
@@ -1457,70 +1344,15 @@ function signalViewerGUI(filePath)
         set(panelHandle, 'Position', newPanelPosition);
     end
 
-    % Функция обратного вызова для кнопки
-    function showAnalysisMenu(~, ~)
-        analysis_menu_visible = toggleMenuVisibility(analysis_menu, analysis_menu_visible);
-    end
-
-    % Функция обратного вызова для кнопки
-    function showFileMenu(~, ~)
-        file_menu_visible = toggleMenuVisibility(file_menu, file_menu_visible);
-    end
-    
-    % Функция обратного вызова для кнопки
-    function showViewMenu(~, ~)
-        view_menu_visible = toggleMenuVisibility(view_menu, view_menu_visible);
-    end
-    
-    % Функция обратного вызова для кнопки
-    function showMenu(~, ~)
-        menu_visible = toggleMenuVisibility(opt_menu, menu_visible);
-    end
-    
-    % Функция обратного вызова для кнопки Help
-    function showHelpMenu(~, ~)
-        help_menu_visible = toggleMenuVisibility(help_menu, help_menu_visible);
-    end
-
-    function newState = toggleMenuVisibility(menuHandle, currentState)
-        if currentState
-            set(menuHandle, 'Visible', 'off');
-        else
-            set(menuHandle, 'Visible', 'on');
-        end
-        newState = ~currentState;
-    end
-
-    
-    % Обратный вызов выпадающего списка Help
-    function HelpMenuSelectionCallback(src, ~)
-        val = src.Value;
-        str = src.String;
-        selectedOption = str{val};
-        dont_close_menu = false;
-        switch selectedOption
-            case help_functions{1} % 'About Program'
-                showAboutProgram();
-            case help_functions{3} % 'About Current File'
-                showAboutCurrentFile();
-            case help_functions{5} % 'Help'
-                showHelp('signal_viewer');
-            case ''
-                dont_close_menu = true;
-        end
-        if ~dont_close_menu
-            resetGraphParameters()
-        end
-    end
 
     function resizeComponents(~, ~)
         try
             % Применяем текущее состояние боковой панели без изменения настройки
             if visualSettings.side_panel_visible
-                set(sidePanel, 'Visible', 'on');
+                set(rightPanel, 'Visible', 'on');
                 set(plotPanel,'Position', multiax_position_a);
             else
-                set(sidePanel, 'Visible', 'off');
+                set(rightPanel, 'Visible', 'off');
                 set(plotPanel,'Position', multiax_position_b);
             end
             ResizeElements(f, coordsFile);
@@ -1622,7 +1454,7 @@ function signalViewerGUI(filePath)
             return;
         end
         if visualSettings.auto_shift
-            setVisualSetting('auto_shift', false, [], true, 7, {'Auto channel shift','Manual channel shift'});
+            setVisualSetting('auto_shift', false, autoShiftCheck, true, 7, {'Auto channel shift','Manual channel shift'});
         end
         shiftCoeff = newShiftCoeff;
         saveChannelSettings();
@@ -1665,23 +1497,6 @@ function signalViewerGUI(filePath)
         end
     end
 
-    function syncLogoCheckboxesFromLinesAndStyles()
-        ensureLinesAndStylesLabelVisible();
-        set(showEventsLogoButton, 'Value', logical(lines_and_styles.events_lines.LabelVisible));
-        set(showStimLogoButton, 'Value', logical(lines_and_styles.stimulus_lines.LabelVisible));
-    end
-
-    function ShowEventsLogoButtonCallback(src, ~)
-        lines_and_styles.events_lines.LabelVisible = logical(get(src, 'Value'));
-        save(SettingsFilepath, 'lines_and_styles', '-append');
-        updatePlot('overlay_toggle');
-    end
-
-    function ShowStimLogoButtonCallback(src, ~)
-        lines_and_styles.stimulus_lines.LabelVisible = logical(get(src, 'Value'));
-        save(SettingsFilepath, 'lines_and_styles', '-append');
-        updatePlot('overlay_toggle');
-    end
 
     function ShowSpikesButtonCallback(~, ~)
         if ~hasUsableMuaData(spks)
@@ -1693,19 +1508,54 @@ function signalViewerGUI(filePath)
         updatePlot('spikes_toggle');
     end
 
-    function fullSignalCheckboxCallback(src, ~)
-        setVisualSetting('show_full_signal', logical(get(src, 'Value')), showFullSignalCheckbox, true, 5, {'Show full signal','Hide full signal'});
-        updatePlot('ylim_shift');
-    end
-
-    function scaleBarsCheckboxCallback(src, ~)
-        setVisualSetting('show_scale_bars', logical(get(src, 'Value')), showScaleBarsCheckbox, true, [], {});
+    function toggleScaleBars()
+        toggleVisualSetting('show_scale_bars', [], true, [], {});
         updatePlot('overlay_toggle');
     end
 
-    function ampLabelsCheckboxCallback(src, ~)
-        setVisualSetting('show_amplitude_labels', logical(get(src, 'Value')), [], true, [], {});
+    function toggleAmpLabels()
+        toggleVisualSetting('show_amplitude_labels', [], true, [], {});
         updatePlot('amp_labels');
+    end
+
+    function openCsdSettingsFromPanel(~, ~)
+        CSDSettingsGUI();
+        updateTable();
+        updatePlot('csd_toggle');
+    end
+
+    function manualYCheckboxCallback(src, ~)
+        viewerYlimManual = logical(get(src, 'Value'));
+        viewerYlim = [str2double(get(yLimMinEdit, 'String')), str2double(get(yLimMaxEdit, 'String'))];
+        saveChannelSettings('viewerYlim', 'viewerYlimManual');
+        syncYShiftControls();
+        updatePlot('ylim_manual');
+    end
+
+    function autoShiftCheckboxCallback(src, ~)
+        setVisualSetting('auto_shift', logical(get(src, 'Value')), autoShiftCheck, true, 7, {'Auto channel shift','Manual channel shift'});
+        syncYShiftControls();
+        updatePlot('ylim_shift');
+    end
+
+    function syncYShiftControls()
+        yEnable = 'off';
+        if viewerYlimManual
+            yEnable = 'on';
+        end
+        set([yLimMinEdit, yLimMaxEdit], 'Enable', yEnable);
+        set(manualYCheck, 'Value', logical(viewerYlimManual));
+        shiftEnable = 'on';
+        if visualSettings.auto_shift
+            shiftEnable = 'off';
+        end
+        set(shiftCoeffEdit, 'Enable', shiftEnable);
+        set(autoShiftCheck, 'Value', logical(visualSettings.auto_shift));
+    end
+
+    function relativeTimeCheckboxCallback(src, ~)
+        setVisualSetting('relative_time_axis', logical(get(src, 'Value')), relativeTimeCheck, true, [], {});
+        updatePlot('visual');
     end
 
     function ShowCSDButtonCallback(~, ~)
@@ -1735,6 +1585,7 @@ function signalViewerGUI(filePath)
         end
         set(showCSDbutton, 'Value', visualSettings.show_CSD);
         saveChannelSettings('visualSettings');
+        syncViewMenuChecks();
         updatePlot('csd_toggle');
     end
 
@@ -1790,9 +1641,8 @@ function signalViewerGUI(filePath)
         set(timeBackEdit, 'String', num2str(time_back*timeUnitFactor));
         set(timeForwardEdit, 'String', num2str(time_forward*timeUnitFactor));        
         
-        set(TimeWindowText, 'String', ['Time Window, ' selectedUnit ':']);
-        
         UpdateEventTable();
+        syncStimTable();
         updatePlot('time_window');
         
         % сохраняем фактор в глобальные настройки              
@@ -1804,42 +1654,313 @@ function signalViewerGUI(filePath)
         timeCenterNav('resetIndex');
         updateSliderMaxValue();
         timeForwardEditCallback(timeForwardEdit)
+        syncNavTabsToCenter();
     end
 
     function syncTimeCenterPopup()
         timeCenterNav('syncPopup', timeCenterPopup, time_forward);
+        syncNavTabsToCenter();
+        syncStimTable();
+    end
+
+    function onLeftTabChanged(~, evt)
+        if analysisTabSyncing
+            return;
+        end
+        if strcmp(evt.NewValue.Title, 'Response analysis')
+            enterViewerAnalysis();
+        else
+            leaveViewerAnalysis();
+        end
+    end
+
+    function enterViewerAnalysis()
+        if ~data_loaded
+            return;
+        end
+        viewerAnalysisActive = true;
+        analysisTabSyncing = true;
+        selectTabByTitle(leftTabs, 'Response analysis');
+        analysisTabSyncing = false;
+        if strcmp(selectedCenter, 'continuous') && isscalar(stims_exist) && stims_exist && ~isempty(stims)
+            selectedCenter = 'stimulus';
+            stim_inx = min(max(stim_inx, 1), numel(stims));
+            timeCenterNav('applyInterval', time_forward);
+        elseif strcmp(selectedCenter, 'continuous') && isscalar(events_exist) && events_exist && ~isempty(events)
+            selectedCenter = 'events';
+            event_inx = min(max(event_inx, 1), numel(events));
+            timeCenterNav('applyInterval', time_forward);
+        end
+        set(multiax, 'Visible', 'off');
+        set(analysisAx, 'Visible', 'on');
+        selectTabByTitle(rightTabs, 'Measurements');
+        syncViewerAnalysisChannelPopup();
+        updatePlot('navigation');
+        refreshMeasurementsTable();
+    end
+
+    function leaveViewerAnalysis()
+        viewerAnalysisActive = false;
+        set(analysisAx, 'Visible', 'off');
+        set(multiax, 'Visible', 'on');
+        syncNavTabsToCenter();
+        updatePlot('navigation');
+    end
+
+    function analysisWindowTableDataLocal = analysisWindowTableData()
+        analysisWindowTableDataLocal = {
+            'Baseline', slope_measurement_settings.baseline_rel_start * 1000, slope_measurement_settings.baseline_rel_end * 1000;
+            'Response', slope_measurement_settings.peak_rel_start * 1000, slope_measurement_settings.peak_rel_end * 1000
+            };
+    end
+
+    function syncViewerAnalysisChannelPopup()
+        if isempty(analysisChannelPopup) || ~isgraphics(analysisChannelPopup)
+            return;
+        end
+        set(analysisChannelPopup, 'String', channelNames);
+        channel = min(max(slope_measurement_settings.channel, 1), numel(channelNames));
+        slope_measurement_settings.channel = channel;
+        set(analysisChannelPopup, 'Value', channel);
+    end
+
+    function refreshViewerAnalysisAfterEdit()
+        if viewerAnalysisActive
+            updatePlot('visual');
+            refreshMeasurementsTable();
+        end
+    end
+
+    function analysisChannelCallback(src, ~)
+        slope_measurement_settings.channel = get(src, 'Value');
+        refreshViewerAnalysisAfterEdit();
+    end
+
+    function analysisPolarityCallback(src, ~)
+        polarities = {'positive', 'negative'};
+        slope_measurement_settings.peak_polarity = polarities{get(src, 'Value')};
+        refreshViewerAnalysisAfterEdit();
+    end
+
+    function analysisSmoothCallback(src, ~)
+        analysis_smooth_enabled = logical(get(src, 'Value'));
+        refreshViewerAnalysisAfterEdit();
+    end
+
+    function analysisSpanCallback(src, ~)
+        span = str2double(get(src, 'String'));
+        analysis_smooth_span = max(5, span);
+        if isnan(analysis_smooth_span)
+            analysis_smooth_span = 5;
+        end
+        set(src, 'String', num2str(analysis_smooth_span));
+        refreshViewerAnalysisAfterEdit();
+    end
+
+    function analysisMethodCallback(src, ~)
+        methods = {'moving', 'median'};
+        analysis_smooth_method = methods{get(src, 'Value')};
+        refreshViewerAnalysisAfterEdit();
+    end
+
+    function analysisShowCallback(~, ~)
+        slope_measurement_settings.show_baseline = logical(get(analysisShowBaseline, 'Value'));
+        slope_measurement_settings.show_peak = logical(get(analysisShowPeak, 'Value'));
+        slope_measurement_settings.show_slope = logical(get(analysisShowSlope, 'Value'));
+        slope_measurement_settings.show_onset = logical(get(analysisShowOnset, 'Value'));
+        refreshViewerAnalysisAfterEdit();
+    end
+
+    function analysisWindowEdited(~, ~)
+        data = get(analysisWindowTable, 'Data');
+        slope_measurement_settings.baseline_rel_start = str2double(string(data{1, 2})) / 1000;
+        slope_measurement_settings.baseline_rel_end = str2double(string(data{1, 3})) / 1000;
+        slope_measurement_settings.peak_rel_start = str2double(string(data{2, 2})) / 1000;
+        slope_measurement_settings.peak_rel_end = str2double(string(data{2, 3})) / 1000;
+        refreshViewerAnalysisAfterEdit();
+    end
+
+    function analysisSlopeCallback(src, ~)
+        slope_measurement_settings.slope_percent = str2double(get(src, 'String'));
+        refreshViewerAnalysisAfterEdit();
+    end
+
+    function analysisSourceCallback(src, ~)
+        sources = {'stimulus', 'events'};
+        selectedCenter = sources{get(src, 'Value')};
+        timeCenterNav('resetIndex');
+        timeCenterNav('applyInterval', time_forward);
+        syncNavTabsToCenter();
+        refreshViewerAnalysisAfterEdit();
+    end
+
+    function analysisDetectCallback(~, ~)
+        openAutoEventDetectionWindow([], []);
+        if ~(isscalar(events_exist) && events_exist && ~isempty(events))
+            return;
+        end
+        slope_measurement_results = measureViewerAnalysisAll('events');
+        refreshMeasurementsTable();
+        updatePlot('visual');
+    end
+
+    function refreshMeasurementsTable()
+        if isempty(measurementsTable) || ~isgraphics(measurementsTable)
+            return;
+        end
+        set(measurementsTable, 'Data', viewerMeasurementsTableData());
+        [~, source, index] = viewerAnalysisCenter();
+        viewerAnalysisCurrent = measureViewerAnalysisCenter();
+        set(analysisCenterLabel, 'String', sprintf('%s %d | Slope %.4g | Peak %.4g', ...
+            source, index, viewerAnalysisCurrent.slope_value, viewerAnalysisCurrent.peak_value));
+        srcValue = 1 + strcmp(source, 'events');
+        set(analysisSourcePopup, 'Value', srcValue);
+    end
+
+    function measurementsAddCallback(~, ~)
+        viewerAnalysisCurrent = measureViewerAnalysisCenter();
+        slope_measurement_results(end+1) = viewerAnalysisCurrent;
+        refreshMeasurementsTable();
+    end
+
+    function measurementsTableSelected(~, evt)
+        selectedMeasurementRow = [];
+        if isempty(evt.Indices)
+            return;
+        end
+        selectedMeasurementRow = evt.Indices(1);
+        meta = slope_measurement_results(selectedMeasurementRow).metadata;
+        if strcmp(meta.selectedCenter, 'stimulus') && isfinite(meta.stim_inx)
+            selectedCenter = 'stimulus';
+            stim_inx = meta.stim_inx;
+        elseif strcmp(meta.selectedCenter, 'events') && isfinite(meta.event_inx)
+            selectedCenter = 'events';
+            event_inx = meta.event_inx;
+        end
+        timeCenterNav('applyInterval', time_forward);
+        updatePlot('navigation');
+    end
+
+    function measurementsDeleteCallback(~, ~)
+        slope_measurement_results(selectedMeasurementRow) = [];
+        selectedMeasurementRow = [];
+        refreshMeasurementsTable();
+    end
+
+    function measurementsAllCallback(~, ~)
+        sources = {'stimulus', 'events'};
+        source = sources{get(analysisSourcePopup, 'Value')};
+        centers = stims;
+        if strcmp(source, 'events')
+            centers = events;
+        end
+        if isempty(centers)
+            return;
+        end
+        slope_measurement_results = measureViewerAnalysisAll(source);
+        refreshMeasurementsTable();
+    end
+
+    function measurementsClearCallback(~, ~)
+        slope_measurement_results = slope_measurement_results([]);
+        refreshMeasurementsTable();
+    end
+
+    function measurementsSaveCallback(~, ~)
+        [file, path] = uiputfile('*.xlsx', 'Save analysis results');
+        if isequal(file, 0)
+            return;
+        end
+        saveSlopeMeasurementResults(slope_measurement_results, fullfile(path, file), timeUnitFactor, matFilePath, matFileName);
+    end
+
+    function onRightTabChanged(~, evt)
+        if strcmp(evt.NewValue.Title, 'Measurements')
+            return;
+        end
+        applyNavTabTitle(evt.NewValue.Title);
+    end
+
+    function onBottomTabChanged(~, evt)
+        title = evt.NewValue.Title;
+        if strcmp(title, 'Free navigation')
+            title = 'Channels';
+        end
+        applyNavTabTitle(title);
+    end
+
+    function applyNavTabTitle(title)
+        if navTabSyncing
+            return;
+        end
+        switch title
+            case 'Events'
+                selectedCenter = 'events';
+            case 'Stimuli'
+                selectedCenter = 'stimulus';
+            otherwise
+                selectedCenter = 'continuous';
+        end
+        timeCenterNav('resetIndex');
+        modes = timeCenterNav('modes');
+        set(timeCenterPopup, 'String', modes);
+        idx = find(strcmp(modes, selectedCenter), 1);
+        if isempty(idx)
+            idx = 1;
+        end
+        set(timeCenterPopup, 'Value', idx);
+        syncNavTabsToCenter();
+        updateSliderMaxValue();
+        timeForwardEditCallback(timeForwardEdit);
+    end
+
+    function syncNavTabsToCenter()
+        navTabSyncing = true;
+        switch selectedCenter
+            case 'events'
+                selectTabByTitle(bottomTabs, 'Events');
+                if ~viewerAnalysisActive
+                    selectTabByTitle(rightTabs, 'Events');
+                end
+            case 'stimulus'
+                selectTabByTitle(bottomTabs, 'Stimuli');
+                if ~viewerAnalysisActive
+                    selectTabByTitle(rightTabs, 'Stimuli');
+                end
+            otherwise
+                selectTabByTitle(bottomTabs, 'Free navigation');
+                if ~viewerAnalysisActive
+                    selectTabByTitle(rightTabs, 'Channels');
+                end
+        end
+        navTabSyncing = false;
+    end
+
+    function selectTabByTitle(tabGroup, title)
+        tabs = get(tabGroup, 'Children');
+        for i = 1:numel(tabs)
+            if strcmp(get(tabs(i), 'Title'), title)
+                set(tabGroup, 'SelectedTab', tabs(i));
+                return;
+            end
+        end
     end
     
-    % Функция для обновления максимального значения слайдера в зависимости от режима
     function updateSliderMaxValue()
         events_exist = ~isempty(events);
         stims_exist = ~isempty(stims);
-        switch selectedCenter
-            case 'stimulus'
-                if stims_exist
-                    % Максимальное значение - время последнего стимула
-                    set(timeSlider, 'Max', stims(end));
-                    set(timeSlider, 'Min', stims(1));
-                else
-                    % Если стимулов нет, используем обычное время
-                    set(timeSlider, 'Max', time(end));
-                    set(timeSlider, 'Min', time(1));
-                end
-            case 'events'
-                if events_exist
-                    % Максимальное значение - время последнего события
-                    set(timeSlider, 'Max', events(end));
-                    set(timeSlider, 'Min', events(1));
-                else
-                    % Если событий нет, используем обычное время
-                    set(timeSlider, 'Max', time(end));
-                    set(timeSlider, 'Min', time(1));
-                end
-            case 'continuous'
-                % Обычное время
-                set(timeSlider, 'Max', time(end));
-                set(timeSlider, 'Min', time(1));
+        if ~isempty(time)
+            set(timeSlider, 'Min', time(1));
+            set(timeSlider, 'Max', time(end));
         end
+        nEvents = max(numel(events), 1);
+        nStims = max(numel(stims), 1);
+        set(eventNavSlider, 'Min', 1, 'Max', max(nEvents, 2), 'SliderStep', [1 1] / max(nEvents, 2));
+        set(stimNavSlider, 'Min', 1, 'Max', max(nStims, 2), 'SliderStep', [1 1] / max(nStims, 2));
+        set(eventNavSlider, 'Value', min(max(event_inx, 1), nEvents));
+        set(stimNavSlider, 'Value', min(max(stim_inx, 1), nStims));
+        set(eventDeleteEdit, 'String', num2str(event_inx));
+        set(stimNavEdit, 'String', num2str(stim_inx));
     end
     
     % Функция обратного вызова слайдера
@@ -1878,6 +1999,7 @@ function signalViewerGUI(filePath)
         
         % Иначе это перетаскивание ползунка - работаем как обычно
         previousSliderValue = sliderValue;
+        selectedCenter = 'continuous';
         
         windowSize = str2double(get(timeForwardEdit, 'String'))/timeUnitFactor;
         navState = timeCenterNav('setAnchor', sliderValue, windowSize);
@@ -1923,6 +2045,7 @@ function signalViewerGUI(filePath)
             set(src, 'String', num2str(tor_restore * timeUnitFactor));
             return;
         end
+        selectedCenter = 'continuous';
         sliderValue = t_disp / timeUnitFactor;
         windowSize = str2double(get(timeForwardEdit, 'String')) / timeUnitFactor;
         if isnan(windowSize) || windowSize <= 0
@@ -1952,16 +2075,17 @@ function signalViewerGUI(filePath)
         viewerYlimManual = true;
         viewerYlim = [ymin ymax];
         saveChannelSettings('viewerYlim', 'viewerYlimManual');
+        syncYShiftControls();
         updatePlot('ylim_manual');
     end
 
     function yLimResetCallback(~, ~)
         viewerYlimManual = false;
         saveChannelSettings('viewerYlimManual');
-        setUIControlsEnable({sidePanel, mainPanel}, 'on');
-        set([yLimMinText, yLimMinEdit, yLimMaxText, yLimMaxEdit, yLimResetBtn, fullTraceBtn], 'Enable', 'on');
+        setUIControlsEnable({leftPanel, rightPanel, bottomPanel}, 'on');
+        set([yLimMinText, yLimMinEdit, yLimMaxText, yLimMaxEdit, yLimResetBtn], 'Enable', 'on');
         set([yLimMinText, yLimMinEdit, yLimMaxText, yLimMaxEdit], 'Visible', 'on');
-        set(fullTraceBtn, 'Visible', 'on');
+        syncYShiftControls();
         updatePlot('ylim_shift');
     end
 
@@ -2016,6 +2140,7 @@ function signalViewerGUI(filePath)
     widths_in_l = lineCoefficients(ch_inxs);
         
         updateEventsChannelPopup();
+        syncViewerAnalysisChannelPopup();
     end
 
     function updateEventsChannelPopup()
@@ -2385,6 +2510,7 @@ function signalViewerGUI(filePath)
 
         selected_row = selected_event_rows(1);
         event_inx = selected_row;
+        selectedCenter = 'events';
 
         windowSize = time_forward;
         chosen_time_interval(1) = events(event_inx);
@@ -2400,6 +2526,7 @@ function signalViewerGUI(filePath)
             return;
         end
         event_inx = ev_ix;
+        selectedCenter = 'events';
         windowSize = time_forward;
         chosen_time_interval(1) = events(event_inx);
         chosen_time_interval(2) = events(event_inx) + windowSize;
@@ -2412,6 +2539,7 @@ function signalViewerGUI(filePath)
             return;
         end
         stim_inx = st_ix;
+        selectedCenter = 'stimulus';
         windowSize = time_forward;
         chosen_time_interval(1) = stims(stim_inx);
         chosen_time_interval(2) = stims(stim_inx) + windowSize;
@@ -2589,7 +2717,7 @@ function signalViewerGUI(filePath)
 
     function resetViewerNoFileUI()
         viewerYlimManual = false;
-        set(StimuliTitle, 'String', 'Stimuli');
+        syncStimTable();
         axes(multiax);
         keepLoading = gobjects(0);
         if ~isempty(loading_text_handle) && isvalid(loading_text_handle)
@@ -2605,14 +2733,11 @@ function signalViewerGUI(filePath)
         text(multiax, 0.5, 0.5, 'Open MAT or EV file', 'color', 'r', 'horizontalalignment', 'center', 'Units', 'normalized');
         set(multiax, 'Visible', 'off');
         loadingOverlay(get(multiax, 'Parent'), false);
-        set(OptBtn, 'Enable', 'off');
-        set(viewBtn, 'Enable', 'off');
-        set(analysisBtn, 'Enable', 'off');
-        setUIControlsEnable({sidePanel, mainPanel}, 'off');
-        set([yLimMinText, yLimMinEdit, yLimMaxText, yLimMaxEdit, yLimResetBtn, fullTraceBtn], 'Enable', 'off');
-        set(LoadMatFileBtn, 'Enable', 'on');
-        set(FMbutton, 'Enable', 'on');
+        setViewerMenusEnable('off');
+        setUIControlsEnable({leftPanel, rightPanel, bottomPanel}, 'off');
+        set([yLimMinText, yLimMinEdit, yLimMaxText, yLimMaxEdit, yLimResetBtn], 'Enable', 'off');
         set(loadEventsBtn, 'Enable', 'on');
+        set(stimLoadBtn, 'Enable', 'on');
         updateMUAControlsVisibility();
         syncEventTable();
         data_loaded = false;
@@ -2634,11 +2759,7 @@ function signalViewerGUI(filePath)
         debugState('loadMatFile', 'stims_exist=%d, selectedCenter=%s, stim_inx=%d', ...
             stims_exist, selectedCenter, stim_inx);
 
-        if stims_exist
-            set(StimuliTitle, 'String', ['Stimuli: ', num2str(numel(stims))]);
-        else
-            set(StimuliTitle, 'String', 'Stimuli');
-        end
+        syncStimTable();
 
         resetMainWindowButtons();
 
@@ -2673,12 +2794,17 @@ function signalViewerGUI(filePath)
             updatePlot('navigation');
         end
         data_loaded = true;
-        set(OptBtn, 'Enable', 'on');
-        set(viewBtn, 'Enable', 'on');
-        set(analysisBtn, 'Enable', 'on');
-        setUIControlsEnable({sidePanel, mainPanel}, 'on');
-        set([yLimMinText, yLimMinEdit, yLimMaxText, yLimMaxEdit, yLimResetBtn, fullTraceBtn], 'Enable', 'on');
+        setViewerMenusEnable('on');
+        rebuildRecentMenu();
+        syncViewMenuChecks();
+        setUIControlsEnable({leftPanel, rightPanel, bottomPanel}, 'on');
+        set([yLimMinText, yLimMinEdit, yLimMaxText, yLimMaxEdit, yLimResetBtn], 'Enable', 'on');
+        syncYShiftControls();
         updateMUAControlsVisibility();
+        syncViewerAnalysisChannelPopup();
+        if strcmp(get(get(leftTabs, 'SelectedTab'), 'Title'), 'Response analysis')
+            enterViewerAnalysis();
+        end
     end
 
     function onPeerSessionNavigation()
@@ -2714,6 +2840,7 @@ function signalViewerGUI(filePath)
         updateTableFunc = @updateTable;
         updateLocalCoefsFunc = @updateLocalCoefs;
         saveChannelSettingsFunc = @saveChannelSettings;
+        viewerNavSyncFunc = @syncTimeCenterPopup;
     end
 
     function closeChildWindows()
@@ -2772,16 +2899,16 @@ function signalViewerGUI(filePath)
         end
         
         % разрешение опций
-        set(OptBtn, 'Enable', 'on');
-        set(viewBtn, 'Enable', 'on');
-        set(analysisBtn, 'Enable', 'on');
+        setViewerMenusEnable('on');
+        syncViewMenuChecks();
         
         set(showCSDbutton, 'Value', visualSettings.show_CSD);
         syncCSDControlsState();
         syncMUAControlsState();
         set(showEventsButton, 'Value', visualSettings.events_show);
         set(showStimButton, 'Value', visualSettings.stim_show);
-        syncLogoCheckboxesFromLinesAndStyles();
+        set(relativeTimeCheck, 'Value', visualSettings.relative_time_axis);
+        syncYShiftControls();
         updateMUAControlsVisibility();
         
         syncTimeCenterPopup();
@@ -2797,13 +2924,14 @@ function signalViewerGUI(filePath)
         % Включаем все элементы управления если файл загрузился в первый
         % раз
         if ~data_loaded
-            setUIControlsEnable({sidePanel, mainPanel} , 'on')
-            set([yLimMinText, yLimMinEdit, yLimMaxText, yLimMaxEdit, yLimResetBtn, fullTraceBtn], 'Enable', 'on');
+            setUIControlsEnable({leftPanel, rightPanel, bottomPanel} , 'on')
+            set([yLimMinText, yLimMinEdit, yLimMaxText, yLimMaxEdit, yLimResetBtn], 'Enable', 'on');
+            syncYShiftControls();
             data_loaded = true;
         end
         
         % включаем multiax
-        if isgraphics(multiax)
+        if isgraphics(multiax) && ~viewerAnalysisActive
             set(multiax, 'Visible', 'on')
         end
     end
@@ -2902,11 +3030,7 @@ function loadSettingsFile()
         set(showCSDbutton, 'Value', visualSettings.show_CSD);
         syncCSDControlsState();
         syncMUAControlsState();
-        if stims_exist
-            set(StimuliTitle, 'String', ['Stimuli: ', num2str(numel(stims))]);
-        else
-            set(StimuliTitle, 'String', 'Stimuli');
-        end
+        syncStimTable();
         if ~isempty(time_forward)
             switch selectedCenter
                 case 'stimulus'
@@ -3006,6 +3130,8 @@ end
             if ~isempty(event_channels)
                 event_channels = sessionToFileChannel(event_channels);
             end
+            alignStimChannels();
+            stim_channels = sessionToFileChannel(stim_channels);
             if isstruct(autodetection_settings)
                 if isfield(autodetection_settings, 'MainChannel')
                     autodetection_settings.MainChannel = sessionToFileChannel(round(double(autodetection_settings.MainChannel)));
@@ -3024,6 +3150,7 @@ end
             csd_avaliable = true(1, numChannels);% Все каналы участвуют в CSD
             filter_avaliable = false(1, numChannels);% Ни один канал не участвует в фильтрации
             baseline_subtract_available = true(1, numChannels);% Вычитание базовой линии включено по умолчанию
+            channelGroup = repmat({''}, 1, numChannels);
             
             filterSettings.filterType = 'highpass';
             filterSettings.freqLow = 10;
@@ -3136,10 +3263,8 @@ end
         timeCenterNav('shift', direction, windowSize);
         syncTimeCenterPopup();
         updateSliderMaxValue();
-        switch selectedCenter
-            case 'events'
-                set(eventDeleteEdit, 'String', num2str(event_inx));
-        end
+        set(eventDeleteEdit, 'String', num2str(event_inx));
+        set(stimNavEdit, 'String', num2str(stim_inx));
         
         keyboardpressed = false;
         debugState('shiftTime', 'chosen_time_interval=[%.3f, %.3f]', chosen_time_interval(1), chosen_time_interval(2));
@@ -3201,6 +3326,7 @@ end
         else
             event_inx = eventIndex;
         end
+        selectedCenter = 'events';
         
         if events_exist
             chosen_time_interval(1) = events(event_inx);
@@ -3215,14 +3341,201 @@ end
         syncTimeCenterPopup();
         chosen_time_interval(1) = events(event_inx);
         chosen_time_interval(2) = events(event_inx) + time_forward;
-        cb = get(timeSlider, 'Callback');
-        set(timeSlider, 'Callback', []);
         updateSliderMaxValue();
-        set(timeSlider, 'Value', events(1));
-        set(timeSlider, 'Callback', cb);
+        set(eventNavSlider, 'Value', event_inx);
         if ~isRestoringStartupState
             updatePlot('visual');
         end
+    end
+
+
+    function eventNavSliderCallback(src, ~)
+        selectEventByIndex(round(get(src, 'Value')));
+    end
+
+    function stimNavSliderCallback(src, ~)
+        selectStimulusByIndex(round(get(src, 'Value')));
+    end
+
+    function stimNavEditCallback(~, ~)
+        selectStimulusByIndex(round(str2double(get(stimNavEdit, 'String'))));
+    end
+
+    function stimulusTableSelectionChanged(~, event)
+        if isempty(event.Indices) || isempty(stims)
+            return;
+        end
+        selected_stim_rows = unique(event.Indices(:, 1))';
+        selected_stim_rows = selected_stim_rows(selected_stim_rows > 0 & selected_stim_rows <= numel(stims));
+        selectStimulusByIndex(selected_stim_rows(1));
+    end
+
+    function stimulusTableEdited(~, ~)
+        tableLocal = get(stimulusTable, 'Data');
+        n = size(tableLocal, 1);
+        newTimes = zeros(n, 1);
+        newChs = zeros(n, 1);
+        for i = 1:n
+            newTimes(i) = tableLocal{i, 2} / timeUnitFactor;
+            newChs(i) = tableLocal{i, 3};
+        end
+        stims = newTimes;
+        stim_channels = newChs;
+        [stims, sortIdx] = sort(stims);
+        stim_channels = stim_channels(sortIdx);
+        stims_exist = ~isempty(stims);
+        saveChannelSettings('stims');
+        syncStimTable();
+        updateSliderMaxValue();
+        updatePlot('visual');
+    end
+
+    function addStimulus(~, ~)
+        zoom(f, 'off');
+        pan(f, 'off');
+        datacursormode(f, 'off');
+        brush(f, 'off');
+        add_stim_pending = true;
+        set(f, 'Pointer', 'crosshair');
+    end
+
+    function addStimulusAtTime(t_absolute)
+        stims = [stims(:); t_absolute];
+        alignStimChannels();
+        stim_channels = [stim_channels(:); manualEventChannelIdx];
+        [stims, sortIdx] = sort(stims);
+        stim_channels = stim_channels(sortIdx);
+        stims_exist = true;
+        stim_inx = ClosestIndex(t_absolute, stims);
+        saveChannelSettings('stims');
+        syncStimTable();
+        updateSliderMaxValue();
+        selectStimulusByIndex(stim_inx);
+    end
+
+    function deleteStimuli(~, ~)
+        idxs = selected_stim_rows;
+        idxs = idxs(~isnan(idxs) & idxs > 0 & idxs <= numel(stims));
+        if isempty(idxs)
+            showErrorDialog('Select a stimulus in the table to delete.');
+            return;
+        end
+        keep = true(numel(stims), 1);
+        keep(idxs) = false;
+        stims = stims(keep);
+        alignStimChannels();
+        stim_channels = stim_channels(keep);
+        stims_exist = ~isempty(stims);
+        selected_stim_rows = [];
+        stim_inx = min(max(stim_inx, 1), max(numel(stims), 1));
+        saveChannelSettings('stims');
+        syncStimTable();
+        updateSliderMaxValue();
+        updatePlot('visual');
+    end
+
+    function clearStimuli(~, ~)
+        choice = questdlg('Are you sure you want to clear the stimuli?', ...
+                          'Clear Stimuli', 'Yes', 'No', 'No');
+        if ~strcmp(choice, 'Yes')
+            return;
+        end
+        stims = [];
+        stim_channels = [];
+        stims_exist = false;
+        stim_inx = 1;
+        selected_stim_rows = [];
+        saveChannelSettings('stims');
+        syncStimTable();
+        updateSliderMaxValue();
+        updatePlot('visual');
+    end
+
+    function shiftEventsCallback(~, ~)
+        rows = selected_event_rows;
+        if isempty(rows)
+            showErrorDialog('Select events in the table to shift.');
+            return;
+        end
+        answer = inputdlg(['Shift by (' selectedUnit '):'], 'Shift events', 1, {'0'});
+        if isempty(answer)
+            return;
+        end
+        delta = str2double(answer{1}) / timeUnitFactor;
+        events(rows) = max(events(rows) + delta, 0);
+        [events, sortIdx] = sort(events(:));
+        event_comments = event_comments(sortIdx);
+        event_amplitudes = event_amplitudes(sortIdx);
+        event_channels = event_channels(sortIdx, :);
+        event_indices = event_indices(sortIdx);
+        event_widths = event_widths(sortIdx);
+        event_prominences = event_prominences(sortIdx);
+        event_metadata = event_metadata(sortIdx);
+        saveChannelSettings();
+        syncEventTable();
+        updatePlot('visual');
+    end
+
+    function shiftStimuliCallback(~, ~)
+        rows = selected_stim_rows;
+        if isempty(rows)
+            showErrorDialog('Select stimuli in the table to shift.');
+            return;
+        end
+        answer = inputdlg(['Shift by (' selectedUnit '):'], 'Shift stimuli', 1, {'0'});
+        if isempty(answer)
+            return;
+        end
+        delta = str2double(answer{1}) / timeUnitFactor;
+        stims(rows) = stims(rows) + delta;
+        stims(stims < 0) = 0;
+        [stims, sortIdx] = sort(stims(:));
+        alignStimChannels();
+        stim_channels = stim_channels(sortIdx);
+        saveChannelSettings('stims');
+        syncStimTable();
+        updateSliderMaxValue();
+        updatePlot('visual');
+    end
+
+    function loadStimuli(~, ~)
+        initialDirLocal = pwd;
+        if ~isempty(matFilePath)
+            initialDirLocal = fileparts(matFilePath);
+        end
+        [file, path] = uigetfile({'*.ev;*.mean', 'Event files (*.ev, *.mean)'}, 'Load Stimuli', initialDirLocal);
+        if isequal(file, 0)
+            return;
+        end
+        loadedData = load(fullfile(path, file), '-mat');
+        eventIndices = round([loadedData.manlDet.t]);
+        eventIndices = eventIndices(eventIndices >= 1 & eventIndices <= numel(time));
+        stims = time(eventIndices(:));
+        stims = stims(:);
+        stim_channels = zeros(numel(stims), 1);
+        stims_exist = ~isempty(stims);
+        stim_inx = 1;
+        saveChannelSettings('stims');
+        syncStimTable();
+        updateSliderMaxValue();
+        updatePlot('visual');
+    end
+
+    function saveStimuli(~, ~)
+        stimIndices = zeros(numel(stims), 1);
+        for k = 1:numel(stims)
+            [~, stimIndices(k)] = min(abs(time(:) - stims(k)));
+        end
+        saveEventsToFile(stims, time, matFilePath, ...
+            'event_indices', stimIndices, ...
+            'event_comments', repmat({'Stimulus'}, numel(stims), 1), ...
+            'event_metadata', createDefaultEventMetadata('stimulus_export', numel(stims)), ...
+            'dialogTitle', 'Save Stimuli as Events', ...
+            'defaultFileNameSuffix', '_stimuli', ...
+            'matFileName', matFileName, ...
+            'autodetection_settings', autodetection_settings, ...
+            'add_event_settings', add_event_settings, ...
+            'EV_version', EV_version);
     end
 
 % Функция загрузки событий

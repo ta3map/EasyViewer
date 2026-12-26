@@ -192,6 +192,18 @@ function saveEventsToFile(events, time, matFilePath, varargin)
     else
         viewer_data = params.viewer_data;
     end
+    if ~params.saveExcel && exist(filepath, 'file') == 2
+        existingEv = load(filepath, '-mat');
+        if isfield(existingEv, 'viewer_data') && isstruct(existingEv.viewer_data)
+            extraNames = fieldnames(existingEv.viewer_data);
+            for iField = 1:numel(extraNames)
+                fieldName = extraNames{iField};
+                if ~isfield(viewer_data, fieldName)
+                    viewer_data.(fieldName) = existingEv.viewer_data.(fieldName);
+                end
+            end
+        end
+    end
     
     % Сохранение файла
     if params.saveExcel

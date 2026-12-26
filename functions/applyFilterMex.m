@@ -1,5 +1,5 @@
 function filteredData = applyFilterMex(data, filterSettings, Fs)
-%APPLYFILTERMEX Native MEX path (enabled only after bench_evProcessSignal).
+%APPLYFILTERMEX Native MEX path (enabled when functions/evProcessSignal.enabled exists).
 
 [b, a] = getFilterCoeffs(filterSettings, Fs);
 [smoothSpan, smoothMethod, smoothEnabled] = getSmoothParams(filterSettings, size(data, 1));

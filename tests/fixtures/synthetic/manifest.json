@@ -1,0 +1,2161 @@
+{
+  "schema_version": 1,
+  "generated_by": "tools/synthetic/generate_fixtures.py",
+  "seed_root": 20261205,
+  "fixture_dir": "tests/fixtures/synthetic",
+  "notes": "Ground truth for the committed synthetic ZAV fixtures. Times are seconds unless a field name says otherwise; lfp values are microvolts for LFP fixtures and channel units for clamps. Dense spike trains store per-channel counts, first/last and a hash, not every timestamp.",
+  "fixtures": {
+    "synth_lfp_csd_v7.mat": {
+      "format": "mat5",
+      "seed": 20261206,
+      "size_bytes": 4711132,
+      "fs": 2000.0,
+      "duration_s": 20.0,
+      "dims": {
+        "samples": 40000,
+        "channels": 32,
+        "sweeps": 1
+      },
+      "lfp_class": "single",
+      "channels": [
+        {
+          "index": 0,
+          "name": "LFP01",
+          "unit": "uV",
+          "position_um": 0.0,
+          "group": 0
+        },
+        {
+          "index": 1,
+          "name": "LFP02",
+          "unit": "uV",
+          "position_um": 50.0,
+          "group": 0
+        },
+        {
+          "index": 2,
+          "name": "LFP03",
+          "unit": "uV",
+          "position_um": 100.0,
+          "group": 0
+        },
+        {
+          "index": 3,
+          "name": "LFP04",
+          "unit": "uV",
+          "position_um": 150.0,
+          "group": 0
+        },
+        {
+          "index": 4,
+          "name": "LFP05",
+          "unit": "uV",
+          "position_um": 200.0,
+          "group": 0
+        },
+        {
+          "index": 5,
+          "name": "LFP06",
+          "unit": "uV",
+          "position_um": 250.0,
+          "group": 0
+        },
+        {
+          "index": 6,
+          "name": "LFP07",
+          "unit": "uV",
+          "position_um": 300.0,
+          "group": 0
+        },
+        {
+          "index": 7,
+          "name": "LFP08",
+          "unit": "uV",
+          "position_um": 350.0,
+          "group": 0
+        },
+        {
+          "index": 8,
+          "name": "LFP09",
+          "unit": "uV",
+          "position_um": 400.0,
+          "group": 0
+        },
+        {
+          "index": 9,
+          "name": "LFP10",
+          "unit": "uV",
+          "position_um": 450.0,
+          "group": 0
+        },
+        {
+          "index": 10,
+          "name": "LFP11",
+          "unit": "uV",
+          "position_um": 500.0,
+          "group": 0
+        },
+        {
+          "index": 11,
+          "name": "LFP12",
+          "unit": "uV",
+          "position_um": 550.0,
+          "group": 0
+        },
+        {
+          "index": 12,
+          "name": "LFP13",
+          "unit": "uV",
+          "position_um": 600.0,
+          "group": 0
+        },
+        {
+          "index": 13,
+          "name": "LFP14",
+          "unit": "uV",
+          "position_um": 650.0,
+          "group": 0
+        },
+        {
+          "index": 14,
+          "name": "LFP15",
+          "unit": "uV",
+          "position_um": 700.0,
+          "group": 0
+        },
+        {
+          "index": 15,
+          "name": "LFP16",
+          "unit": "uV",
+          "position_um": 750.0,
+          "group": 0
+        },
+        {
+          "index": 16,
+          "name": "LFP17",
+          "unit": "uV",
+          "position_um": 1300.0,
+          "group": 1
+        },
+        {
+          "index": 17,
+          "name": "LFP18",
+          "unit": "uV",
+          "position_um": 1350.0,
+          "group": 1
+        },
+        {
+          "index": 18,
+          "name": "LFP19",
+          "unit": "uV",
+          "position_um": 1400.0,
+          "group": 1
+        },
+        {
+          "index": 19,
+          "name": "LFP20",
+          "unit": "uV",
+          "position_um": 1450.0,
+          "group": 1
+        },
+        {
+          "index": 20,
+          "name": "LFP21",
+          "unit": "uV",
+          "position_um": 1500.0,
+          "group": 1
+        },
+        {
+          "index": 21,
+          "name": "LFP22",
+          "unit": "uV",
+          "position_um": 1550.0,
+          "group": 1
+        },
+        {
+          "index": 22,
+          "name": "LFP23",
+          "unit": "uV",
+          "position_um": 1600.0,
+          "group": 1
+        },
+        {
+          "index": 23,
+          "name": "LFP24",
+          "unit": "uV",
+          "position_um": 1650.0,
+          "group": 1
+        },
+        {
+          "index": 24,
+          "name": "LFP25",
+          "unit": "uV",
+          "position_um": 1700.0,
+          "group": 1
+        },
+        {
+          "index": 25,
+          "name": "LFP26",
+          "unit": "uV",
+          "position_um": 1750.0,
+          "group": 1
+        },
+        {
+          "index": 26,
+          "name": "LFP27",
+          "unit": "uV",
+          "position_um": 1800.0,
+          "group": 1
+        },
+        {
+          "index": 27,
+          "name": "LFP28",
+          "unit": "uV",
+          "position_um": 1850.0,
+          "group": 1
+        },
+        {
+          "index": 28,
+          "name": "LFP29",
+          "unit": "uV",
+          "position_um": 1900.0,
+          "group": 1
+        },
+        {
+          "index": 29,
+          "name": "LFP30",
+          "unit": "uV",
+          "position_um": 1950.0,
+          "group": 1
+        },
+        {
+          "index": 30,
+          "name": "LFP31",
+          "unit": "uV",
+          "position_um": 2000.0,
+          "group": 1
+        },
+        {
+          "index": 31,
+          "name": "LFP32",
+          "unit": "uV",
+          "position_um": 2050.0,
+          "group": 1
+        }
+      ],
+      "lfp_var": [
+        45.182535,
+        45.902521,
+        45.541124,
+        44.423119,
+        44.276399,
+        43.31539,
+        44.353564,
+        47.401817,
+        52.328144,
+        61.144189,
+        72.317658,
+        84.416065,
+        97.365057,
+        108.998249,
+        122.026315,
+        135.480633,
+        149.879918,
+        164.703032,
+        177.671705,
+        188.442508,
+        196.298121,
+        202.040902,
+        204.64531,
+        207.825688,
+        211.220757,
+        214.065571,
+        216.61769,
+        220.009566,
+        221.986878,
+        223.169238,
+        223.489384,
+        222.120797
+      ],
+      "probes": [
+        {
+          "row": 0,
+          "channel": 0,
+          "value": -14.287745,
+          "nonfinite": null
+        },
+        {
+          "row": 20000,
+          "channel": 16,
+          "value": 23.94753,
+          "nonfinite": null
+        },
+        {
+          "row": 39999,
+          "channel": 31,
+          "value": -21.57265,
+          "nonfinite": null
+        }
+      ],
+      "stimuli": [],
+      "spikes": {
+        "channels": [],
+        "note": "no spks; CSD-only fixture"
+      },
+      "csd": {
+        "spacing_um": 50.0,
+        "gap_um": 500.0,
+        "groups": [
+          [
+            0,
+            15
+          ],
+          [
+            16,
+            31
+          ]
+        ],
+        "image_rows": 88,
+        "expected_image_rows": 88,
+        "scale": 54.639523189,
+        "true_peak_uv": 2264.48,
+        "expected_peaks": [
+          {
+            "kind": "gaussian",
+            "time_s": 3.0,
+            "peak_time_s": 3.0,
+            "depth_um": 400.0,
+            "channel_index": 8.0,
+            "amplitude_sign": 1,
+            "expected_row": 66,
+            "search_channels": [
+              0,
+              14
+            ]
+          },
+          {
+            "kind": "gaussian",
+            "time_s": 3.0,
+            "peak_time_s": 3.0,
+            "depth_um": 1400.0,
+            "channel_index": 18.0,
+            "amplitude_sign": -1,
+            "expected_row": 36,
+            "search_channels": [
+              17,
+              31
+            ]
+          },
+          {
+            "kind": "alpha",
+            "time_s": 10.0,
+            "peak_time_s": 10.15,
+            "depth_um": 600.0,
+            "channel_index": 12.0,
+            "amplitude_sign": -1,
+            "expected_row": 54,
+            "search_channels": [
+              0,
+              14
+            ]
+          },
+          {
+            "kind": "gaussian",
+            "time_s": 15.5,
+            "peak_time_s": 15.5,
+            "depth_um": 1500.0,
+            "channel_index": 20.0,
+            "amplitude_sign": 1,
+            "expected_row": 30,
+            "search_channels": [
+              17,
+              31
+            ]
+          }
+        ],
+        "notes": "True CSD is defined first and LFP is the exact discrete double integral; CsdCalc returns -(second difference) and normalises by median/IQR. row 0 is the deepest channel. The non-split path cannot see the physical gap, so validation searches inside the expected channel group and skips the gap-adjacent channel."
+      },
+      "physics": {
+        "psd_band_hz": [
+          10.0,
+          40.0
+        ],
+        "psd_exclude_hz": [
+          [
+            48.0,
+            52.0
+          ]
+        ],
+        "expected_psd_slope": [
+          -2.2,
+          -0.7
+        ],
+        "correlation": {
+          "short_distance_um": 50.0,
+          "long_distance_um": 2050.0,
+          "short_min": 0.45,
+          "long_max_slope": -0.1
+        },
+        "noise_rms_uv": 28.0,
+        "line_frequency_hz": 50.0
+      },
+      "processing": {
+        "filter": {
+          "type": "bandpass",
+          "band_hz": [
+            1.0,
+            120.0
+          ],
+          "order": 4,
+          "expected_attenuation_50hz_db": -20.0,
+          "tolerance_db": 8.0
+        },
+        "csd": {
+          "smooth_coef": 5.0,
+          "contrast_coef": 100.0,
+          "min_channels": 4,
+          "peak_sign_tolerance": 1,
+          "peak_row_tolerance": 6,
+          "peak_time_tolerance_s": 0.06
+        },
+        "mean_events": {
+          "window_s": 0.4,
+          "baseline": "median",
+          "expected_channel_count": 32
+        }
+      }
+    },
+    "synth_lfp_csd_v73.mat": {
+      "format": "mat73",
+      "seed": 20261207,
+      "size_bytes": 1212405,
+      "fs": 2000.0,
+      "duration_s": 10.0,
+      "dims": {
+        "samples": 20000,
+        "channels": 16,
+        "sweeps": 1
+      },
+      "lfp_class": "single",
+      "channels": [
+        {
+          "index": 0,
+          "name": "LFP01",
+          "unit": "uV",
+          "position_um": 0.0,
+          "group": 0
+        },
+        {
+          "index": 1,
+          "name": "LFP02",
+          "unit": "uV",
+          "position_um": 50.0,
+          "group": 0
+        },
+        {
+          "index": 2,
+          "name": "LFP03",
+          "unit": "uV",
+          "position_um": 100.0,
+          "group": 0
+        },
+        {
+          "index": 3,
+          "name": "LFP04",
+          "unit": "uV",
+          "position_um": 150.0,
+          "group": 0
+        },
+        {
+          "index": 4,
+          "name": "LFP05",
+          "unit": "uV",
+          "position_um": 200.0,
+          "group": 0
+        },
+        {
+          "index": 5,
+          "name": "LFP06",
+          "unit": "uV",
+          "position_um": 250.0,
+          "group": 0
+        },
+        {
+          "index": 6,
+          "name": "LFP07",
+          "unit": "uV",
+          "position_um": 300.0,
+          "group": 0
+        },
+        {
+          "index": 7,
+          "name": "LFP08",
+          "unit": "uV",
+          "position_um": 350.0,
+          "group": 0
+        },
+        {
+          "index": 8,
+          "name": "LFP09",
+          "unit": "uV",
+          "position_um": 800.0,
+          "group": 1
+        },
+        {
+          "index": 9,
+          "name": "LFP10",
+          "unit": "uV",
+          "position_um": 850.0,
+          "group": 1
+        },
+        {
+          "index": 10,
+          "name": "LFP11",
+          "unit": "uV",
+          "position_um": 900.0,
+          "group": 1
+        },
+        {
+          "index": 11,
+          "name": "LFP12",
+          "unit": "uV",
+          "position_um": 950.0,
+          "group": 1
+        },
+        {
+          "index": 12,
+          "name": "LFP13",
+          "unit": "uV",
+          "position_um": 1000.0,
+          "group": 1
+        },
+        {
+          "index": 13,
+          "name": "LFP14",
+          "unit": "uV",
+          "position_um": 1050.0,
+          "group": 1
+        },
+        {
+          "index": 14,
+          "name": "LFP15",
+          "unit": "uV",
+          "position_um": 1100.0,
+          "group": 1
+        },
+        {
+          "index": 15,
+          "name": "LFP16",
+          "unit": "uV",
+          "position_um": 1150.0,
+          "group": 1
+        }
+      ],
+      "lfp_var": [
+        41.668171,
+        42.365327,
+        41.753669,
+        43.942788,
+        51.060039,
+        68.44488,
+        90.060661,
+        114.213433,
+        143.237567,
+        173.00677,
+        199.715068,
+        219.085908,
+        230.43331,
+        233.571964,
+        234.155743,
+        235.364319
+      ],
+      "probes": [
+        {
+          "row": 0,
+          "channel": 0,
+          "value": 21.837917,
+          "nonfinite": null
+        },
+        {
+          "row": 10000,
+          "channel": 8,
+          "value": 5.663672,
+          "nonfinite": null
+        },
+        {
+          "row": 19999,
+          "channel": 15,
+          "value": 33.382663,
+          "nonfinite": null
+        }
+      ],
+      "stimuli": [],
+      "spikes": {
+        "channels": [],
+        "note": "no spks; CSD-only fixture"
+      },
+      "csd": {
+        "spacing_um": 50.0,
+        "gap_um": 400.0,
+        "groups": [
+          [
+            0,
+            7
+          ],
+          [
+            8,
+            15
+          ]
+        ],
+        "image_rows": 40,
+        "expected_image_rows": 40,
+        "scale": 106.287330301,
+        "true_peak_uv": 1424.853,
+        "expected_peaks": [
+          {
+            "kind": "gaussian",
+            "time_s": 2.0,
+            "peak_time_s": 2.0,
+            "depth_um": 150.0,
+            "channel_index": 3.0,
+            "amplitude_sign": 1,
+            "expected_row": 33,
+            "search_channels": [
+              0,
+              6
+            ]
+          },
+          {
+            "kind": "alpha",
+            "time_s": 5.0,
+            "peak_time_s": 5.12,
+            "depth_um": 950.0,
+            "channel_index": 11.0,
+            "amplitude_sign": -1,
+            "expected_row": 9,
+            "search_channels": [
+              9,
+              15
+            ]
+          },
+          {
+            "kind": "gaussian",
+            "time_s": 8.0,
+            "peak_time_s": 8.0,
+            "depth_um": 300.0,
+            "channel_index": 6.0,
+            "amplitude_sign": 1,
+            "expected_row": 24,
+            "search_channels": [
+              0,
+              6
+            ]
+          }
+        ],
+        "notes": "True CSD is defined first and LFP is the exact discrete double integral; CsdCalc returns -(second difference) and normalises by median/IQR. row 0 is the deepest channel. The non-split path cannot see the physical gap, so validation searches inside the expected channel group and skips the gap-adjacent channel."
+      },
+      "physics": {
+        "psd_band_hz": [
+          10.0,
+          40.0
+        ],
+        "psd_exclude_hz": [
+          [
+            48.0,
+            52.0
+          ]
+        ],
+        "expected_psd_slope": [
+          -2.2,
+          -0.7
+        ],
+        "correlation": {
+          "short_distance_um": 50.0,
+          "long_distance_um": 1150.0,
+          "short_min": 0.45,
+          "long_max_slope": -0.1
+        },
+        "noise_rms_uv": 28.0,
+        "line_frequency_hz": 50.0
+      },
+      "processing": {
+        "filter": {
+          "type": "bandpass",
+          "band_hz": [
+            1.0,
+            120.0
+          ],
+          "order": 4,
+          "expected_attenuation_50hz_db": -20.0,
+          "tolerance_db": 8.0
+        },
+        "csd": {
+          "smooth_coef": 5.0,
+          "contrast_coef": 100.0,
+          "min_channels": 4,
+          "peak_sign_tolerance": 1,
+          "peak_row_tolerance": 6,
+          "peak_time_tolerance_s": 0.06
+        },
+        "mean_events": {
+          "window_s": 0.4,
+          "baseline": "median",
+          "expected_channel_count": 16
+        }
+      }
+    },
+    "synth_lfp_mua_v7.mat": {
+      "format": "mat5",
+      "seed": 20261208,
+      "size_bytes": 1229918,
+      "fs": 2000.0,
+      "duration_s": 20.0,
+      "dims": {
+        "samples": 40000,
+        "channels": 8,
+        "sweeps": 1
+      },
+      "lfp_class": "single",
+      "channels": [
+        {
+          "index": 0,
+          "name": "LFP01",
+          "unit": "uV",
+          "position_um": 0.0,
+          "group": 0
+        },
+        {
+          "index": 1,
+          "name": "LFP02",
+          "unit": "uV",
+          "position_um": 50.0,
+          "group": 0
+        },
+        {
+          "index": 2,
+          "name": "LFP03",
+          "unit": "uV",
+          "position_um": 100.0,
+          "group": 0
+        },
+        {
+          "index": 3,
+          "name": "LFP04",
+          "unit": "uV",
+          "position_um": 150.0,
+          "group": 0
+        },
+        {
+          "index": 4,
+          "name": "LFP05",
+          "unit": "uV",
+          "position_um": 200.0,
+          "group": 0
+        },
+        {
+          "index": 5,
+          "name": "LFP06",
+          "unit": "uV",
+          "position_um": 250.0,
+          "group": 0
+        },
+        {
+          "index": 6,
+          "name": "LFP07",
+          "unit": "uV",
+          "position_um": 300.0,
+          "group": 0
+        },
+        {
+          "index": 7,
+          "name": "LFP08",
+          "unit": "uV",
+          "position_um": 350.0,
+          "group": 0
+        }
+      ],
+      "lfp_var": [
+        27.131617,
+        26.875593,
+        26.545047,
+        26.174604,
+        25.428131,
+        24.664476,
+        24.316322,
+        23.803663
+      ],
+      "probes": [
+        {
+          "row": 0,
+          "channel": 0,
+          "value": -242.051834,
+          "nonfinite": null
+        },
+        {
+          "row": 13333,
+          "channel": 4,
+          "value": 91.955649,
+          "nonfinite": null
+        },
+        {
+          "row": 39999,
+          "channel": 7,
+          "value": -256.197174,
+          "nonfinite": null
+        }
+      ],
+      "stimuli": [
+        2.0,
+        6.0,
+        10.0,
+        14.0,
+        18.0
+      ],
+      "spikes": {
+        "seed_label": "synth_lfp_mua_v7",
+        "total_spikes": 4354,
+        "above_threshold": 2664,
+        "inside_artifact": 274,
+        "kept_for_mua": 2500,
+        "above_fraction": 0.611851,
+        "artifact_window_ms": 20.0,
+        "std_coef": 2.0,
+        "channels": [
+          {
+            "channel": 0,
+            "name": "LFP01",
+            "count": 383,
+            "above_threshold": 230,
+            "inside_artifact": 30,
+            "kept_for_mua": 212,
+            "lfp_var": 27.131617,
+            "threshold_uv": 54.263234,
+            "first_t_s": 0.2595,
+            "last_t_s": 19.5015,
+            "tstamp_sha256": "50546dd27dc5305b2a18e1e5208a8785"
+          },
+          {
+            "channel": 1,
+            "name": "LFP02",
+            "count": 436,
+            "above_threshold": 233,
+            "inside_artifact": 36,
+            "kept_for_mua": 206,
+            "lfp_var": 26.875593,
+            "threshold_uv": 53.751186,
+            "first_t_s": 0.021,
+            "last_t_s": 19.8425,
+            "tstamp_sha256": "2d4c54593c5eb93e3d1ba60db08a3ddf"
+          },
+          {
+            "channel": 2,
+            "name": "LFP03",
+            "count": 477,
+            "above_threshold": 270,
+            "inside_artifact": 38,
+            "kept_for_mua": 256,
+            "lfp_var": 26.545047,
+            "threshold_uv": 53.090094,
+            "first_t_s": 0.028,
+            "last_t_s": 19.6825,
+            "tstamp_sha256": "d436ba270b0b7a70c1606f679d52fa99"
+          },
+          {
+            "channel": 3,
+            "name": "LFP04",
+            "count": 549,
+            "above_threshold": 337,
+            "inside_artifact": 30,
+            "kept_for_mua": 321,
+            "lfp_var": 26.174604,
+            "threshold_uv": 52.349208,
+            "first_t_s": 0.0275,
+            "last_t_s": 19.9745,
+            "tstamp_sha256": "043fb9cf81edb78f69267d54dbb0cfb7"
+          },
+          {
+            "channel": 4,
+            "name": "LFP05",
+            "count": 604,
+            "above_threshold": 381,
+            "inside_artifact": 29,
+            "kept_for_mua": 363,
+            "lfp_var": 25.428131,
+            "threshold_uv": 50.856262,
+            "first_t_s": 0.053,
+            "last_t_s": 19.955,
+            "tstamp_sha256": "f562e7a8540981fab540bf39ab5cca01"
+          },
+          {
+            "channel": 5,
+            "name": "LFP06",
+            "count": 616,
+            "above_threshold": 390,
+            "inside_artifact": 36,
+            "kept_for_mua": 364,
+            "lfp_var": 24.664476,
+            "threshold_uv": 49.328953,
+            "first_t_s": 0.003,
+            "last_t_s": 19.985,
+            "tstamp_sha256": "2b7aae9d08389493ed6c10f6e74859bd"
+          },
+          {
+            "channel": 6,
+            "name": "LFP07",
+            "count": 639,
+            "above_threshold": 401,
+            "inside_artifact": 42,
+            "kept_for_mua": 372,
+            "lfp_var": 24.316322,
+            "threshold_uv": 48.632644,
+            "first_t_s": 0.0205,
+            "last_t_s": 19.9515,
+            "tstamp_sha256": "29f6e278c7cd21476e6282249f87219e"
+          },
+          {
+            "channel": 7,
+            "name": "LFP08",
+            "count": 650,
+            "above_threshold": 422,
+            "inside_artifact": 33,
+            "kept_for_mua": 406,
+            "lfp_var": 23.803663,
+            "threshold_uv": 47.607327,
+            "first_t_s": 0.135,
+            "last_t_s": 19.996,
+            "tstamp_sha256": "3525336db8ad9400c52fc1cc71154048"
+          }
+        ],
+        "stimuli_s": [
+          2.0,
+          6.0,
+          10.0,
+          14.0,
+          18.0
+        ],
+        "sharp_waves": [
+          {
+            "time_s": 3.3687871909654703,
+            "depth_um": 26.854,
+            "amplitude_uv": 278.336
+          },
+          {
+            "time_s": 5.173325556083206,
+            "depth_um": 309.551,
+            "amplitude_uv": 242.182
+          },
+          {
+            "time_s": 7.9951439805670255,
+            "depth_um": 131.701,
+            "amplitude_uv": 262.388
+          },
+          {
+            "time_s": 11.167891361972638,
+            "depth_um": 42.925,
+            "amplitude_uv": 277.218
+          },
+          {
+            "time_s": 17.66038616008624,
+            "depth_um": 159.075,
+            "amplitude_uv": 222.56
+          }
+        ]
+      },
+      "physics": {
+        "psd_band_hz": [
+          10.0,
+          40.0
+        ],
+        "psd_exclude_hz": [
+          [
+            48.0,
+            52.0
+          ]
+        ],
+        "expected_psd_slope": [
+          -2.2,
+          -0.7
+        ],
+        "baseline_rate_hz": [
+          5.0,
+          20.0
+        ],
+        "burst_rate_hz": 220.0,
+        "expected_above_fraction": [
+          0.5,
+          0.75
+        ],
+        "artifact_window_ms": 20.0,
+        "std_coef": 2.0
+      },
+      "processing": {
+        "filter": {
+          "type": "bandpass",
+          "band_hz": [
+            1.0,
+            200.0
+          ],
+          "order": 4,
+          "expected_attenuation_50hz_db": -20.0,
+          "tolerance_db": 8.0
+        },
+        "artifact": {
+          "enabled": true,
+          "window_ms": 20.0,
+          "sampling_rate": 2000.0,
+          "expected_removed_spikes": 274
+        },
+        "mua": {
+          "std_coef": 2.0,
+          "bin_size_s": 0.005,
+          "alpha": 0.9,
+          "expected_threshold_spikes": 2664,
+          "expected_kept_spikes": 2500,
+          "threshold_sign_rule": "abs(ampl) >= lfpVar * std_coef",
+          "count_tolerance": 3
+        },
+        "mean_events": {
+          "window_s": 0.5,
+          "source": "stimuli",
+          "artifact_removal": true,
+          "expected_event_count": 5
+        }
+      }
+    },
+    "synth_lfp_events_v7.mat": {
+      "format": "mat5",
+      "seed": 20261209,
+      "size_bytes": 1774581,
+      "fs": 2000.0,
+      "duration_s": 30.0,
+      "dims": {
+        "samples": 60000,
+        "channels": 8,
+        "sweeps": 1
+      },
+      "lfp_class": "single",
+      "channels": [
+        {
+          "index": 0,
+          "name": "LFP01",
+          "unit": "uV",
+          "position_um": 0.0,
+          "group": 0
+        },
+        {
+          "index": 1,
+          "name": "LFP02",
+          "unit": "uV",
+          "position_um": 100.0,
+          "group": 0
+        },
+        {
+          "index": 2,
+          "name": "LFP03",
+          "unit": "uV",
+          "position_um": 200.0,
+          "group": 0
+        },
+        {
+          "index": 3,
+          "name": "LFP04",
+          "unit": "uV",
+          "position_um": 300.0,
+          "group": 0
+        },
+        {
+          "index": 4,
+          "name": "LFP05",
+          "unit": "uV",
+          "position_um": 400.0,
+          "group": 0
+        },
+        {
+          "index": 5,
+          "name": "LFP06",
+          "unit": "uV",
+          "position_um": 500.0,
+          "group": 0
+        },
+        {
+          "index": 6,
+          "name": "LFP07",
+          "unit": "uV",
+          "position_um": 600.0,
+          "group": 0
+        },
+        {
+          "index": 7,
+          "name": "LFP08",
+          "unit": "uV",
+          "position_um": 700.0,
+          "group": 0
+        }
+      ],
+      "lfp_var": [
+        196.929638,
+        198.144264,
+        192.036292,
+        185.687248,
+        187.946477,
+        186.001576,
+        178.792195,
+        171.591168
+      ],
+      "probes": [
+        {
+          "row": 3000,
+          "channel": 3,
+          "value": -443.878997,
+          "nonfinite": null
+        },
+        {
+          "row": 30000,
+          "channel": 4,
+          "value": -634.435759,
+          "nonfinite": null
+        },
+        {
+          "row": 59999,
+          "channel": 7,
+          "value": 141.33127,
+          "nonfinite": null
+        }
+      ],
+      "stimuli": [
+        2.5,
+        8.5,
+        14.5,
+        20.5,
+        26.5
+      ],
+      "events": [
+        {
+          "time_s": 1.5,
+          "sample_index_1based": 3001,
+          "width_ms": 40.0,
+          "amplitude_uv": -420.0,
+          "channel": 3,
+          "channel_name": "LFP04",
+          "polarity": "negative",
+          "prominence_uv": 370.593,
+          "ripple": false
+        },
+        {
+          "time_s": 4.25,
+          "sample_index_1based": 8501,
+          "width_ms": 90.0,
+          "amplitude_uv": -260.0,
+          "channel": 4,
+          "channel_name": "LFP05",
+          "polarity": "negative",
+          "prominence_uv": 349.838,
+          "ripple": false
+        },
+        {
+          "time_s": 7.0,
+          "sample_index_1based": 14001,
+          "width_ms": 25.0,
+          "amplitude_uv": -620.0,
+          "channel": 3,
+          "channel_name": "LFP04",
+          "polarity": "negative",
+          "prominence_uv": 481.603,
+          "ripple": true
+        },
+        {
+          "time_s": 9.5,
+          "sample_index_1based": 19001,
+          "width_ms": 160.0,
+          "amplitude_uv": -180.0,
+          "channel": 2,
+          "channel_name": "LFP03",
+          "polarity": "negative",
+          "prominence_uv": 111.691,
+          "ripple": false
+        },
+        {
+          "time_s": 12.25,
+          "sample_index_1based": 24501,
+          "width_ms": 55.0,
+          "amplitude_uv": -380.0,
+          "channel": 5,
+          "channel_name": "LFP06",
+          "polarity": "negative",
+          "prominence_uv": 258.818,
+          "ripple": false
+        },
+        {
+          "time_s": 15.0,
+          "sample_index_1based": 30001,
+          "width_ms": 30.0,
+          "amplitude_uv": -540.0,
+          "channel": 3,
+          "channel_name": "LFP04",
+          "polarity": "negative",
+          "prominence_uv": 551.089,
+          "ripple": true
+        },
+        {
+          "time_s": 18.5,
+          "sample_index_1based": 37001,
+          "width_ms": 110.0,
+          "amplitude_uv": -220.0,
+          "channel": 4,
+          "channel_name": "LFP05",
+          "polarity": "negative",
+          "prominence_uv": 270.237,
+          "ripple": false
+        },
+        {
+          "time_s": 22.0,
+          "sample_index_1based": 44001,
+          "width_ms": 70.0,
+          "amplitude_uv": -310.0,
+          "channel": 2,
+          "channel_name": "LFP03",
+          "polarity": "negative",
+          "prominence_uv": 251.7,
+          "ripple": false
+        },
+        {
+          "time_s": 25.5,
+          "sample_index_1based": 51001,
+          "width_ms": 45.0,
+          "amplitude_uv": -470.0,
+          "channel": 3,
+          "channel_name": "LFP04",
+          "polarity": "negative",
+          "prominence_uv": 465.354,
+          "ripple": false
+        },
+        {
+          "time_s": 28.0,
+          "sample_index_1based": 56001,
+          "width_ms": 130.0,
+          "amplitude_uv": -200.0,
+          "channel": 5,
+          "channel_name": "LFP06",
+          "polarity": "negative",
+          "prominence_uv": 266.997,
+          "ripple": false
+        }
+      ],
+      "event_file": "synth_lfp_events_v7_events.ev",
+      "spikes": {
+        "channels": [],
+        "note": "no spks; event-detection fixture"
+      },
+      "detection": {
+        "suggested": {
+          "polarity": "negative",
+          "main_channel_index": 3,
+          "min_peak_prominence_uv": 120.0,
+          "min_peak_distance_s": 0.5,
+          "max_peak_width_s": 0.25,
+          "filter_hz": [
+            1.0,
+            200.0
+          ]
+        },
+        "expected_recall": 1.0,
+        "expected_false_positives": 0
+      },
+      "physics": {
+        "psd_band_hz": [
+          10.0,
+          40.0
+        ],
+        "psd_exclude_hz": [
+          [
+            48.0,
+            52.0
+          ]
+        ],
+        "expected_psd_slope": [
+          -2.2,
+          -0.7
+        ]
+      },
+      "processing": {
+        "filter": {
+          "type": "bandpass",
+          "band_hz": [
+            1.0,
+            200.0
+          ],
+          "order": 4,
+          "expected_attenuation_50hz_db": -20.0,
+          "tolerance_db": 8.0
+        },
+        "artifact": {
+          "enabled": true,
+          "window_ms": 20.0,
+          "sampling_rate": 2000.0,
+          "stimulus_times": [
+            2.5,
+            8.5,
+            14.5,
+            20.5,
+            26.5
+          ]
+        },
+        "detection": {
+          "min_peak_prominence_uv": 120.0,
+          "min_peak_distance_s": 0.5,
+          "max_peak_width_s": 0.25,
+          "polarity": "negative",
+          "main_channel_index": 3,
+          "expected_recall": 1.0,
+          "expected_false_positives": 0,
+          "time_tolerance_s": 0.02
+        },
+        "mean_events": {
+          "window_s": 0.5,
+          "source": "events",
+          "baseline": "median",
+          "expected_event_count": 10,
+          "original_traces": true
+        }
+      }
+    },
+    "synth_lfp_sweep_v73.mat": {
+      "format": "mat73",
+      "seed": 20261210,
+      "size_bytes": 912769,
+      "fs": 2000.0,
+      "duration_s": 10.0,
+      "dims": {
+        "samples": 4000,
+        "samples_per_sweep": 4000,
+        "channels": 8,
+        "sweeps": 5
+      },
+      "lfp_class": "single",
+      "channels": [
+        {
+          "index": 0,
+          "name": "LFP01",
+          "unit": "uV",
+          "position_um": 0.0,
+          "group": 0
+        },
+        {
+          "index": 1,
+          "name": "LFP02",
+          "unit": "uV",
+          "position_um": 50.0,
+          "group": 0
+        },
+        {
+          "index": 2,
+          "name": "LFP03",
+          "unit": "uV",
+          "position_um": 100.0,
+          "group": 0
+        },
+        {
+          "index": 3,
+          "name": "LFP04",
+          "unit": "uV",
+          "position_um": 150.0,
+          "group": 0
+        },
+        {
+          "index": 4,
+          "name": "LFP05",
+          "unit": "uV",
+          "position_um": 200.0,
+          "group": 0
+        },
+        {
+          "index": 5,
+          "name": "LFP06",
+          "unit": "uV",
+          "position_um": 250.0,
+          "group": 0
+        },
+        {
+          "index": 6,
+          "name": "LFP07",
+          "unit": "uV",
+          "position_um": 300.0,
+          "group": 0
+        },
+        {
+          "index": 7,
+          "name": "LFP08",
+          "unit": "uV",
+          "position_um": 350.0,
+          "group": 0
+        }
+      ],
+      "stimuli": [
+        0.5,
+        2.5,
+        4.5,
+        6.5,
+        8.5
+      ],
+      "stimuli_per_sweep_s": [
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5
+      ],
+      "spikes": {
+        "channels": [
+          {
+            "channel": 0,
+            "name": "LFP01",
+            "counts_per_sweep": [
+              40,
+              49,
+              25,
+              29,
+              24
+            ],
+            "lfp_var_per_sweep": [
+              289.834564,
+              283.242027,
+              308.546361,
+              259.803406,
+              244.719681
+            ]
+          },
+          {
+            "channel": 1,
+            "name": "LFP02",
+            "counts_per_sweep": [
+              29,
+              46,
+              25,
+              22,
+              48
+            ],
+            "lfp_var_per_sweep": [
+              295.895519,
+              286.305125,
+              312.45785,
+              275.189823,
+              238.857519
+            ]
+          },
+          {
+            "channel": 2,
+            "name": "LFP03",
+            "counts_per_sweep": [
+              36,
+              22,
+              27,
+              51,
+              51
+            ],
+            "lfp_var_per_sweep": [
+              284.262599,
+              286.621149,
+              296.699029,
+              265.836127,
+              235.643886
+            ]
+          },
+          {
+            "channel": 3,
+            "name": "LFP04",
+            "counts_per_sweep": [
+              37,
+              39,
+              18,
+              47,
+              50
+            ],
+            "lfp_var_per_sweep": [
+              283.27913,
+              265.016848,
+              291.018451,
+              247.131849,
+              225.634357
+            ]
+          },
+          {
+            "channel": 4,
+            "name": "LFP05",
+            "counts_per_sweep": [
+              44,
+              22,
+              44,
+              54,
+              27
+            ],
+            "lfp_var_per_sweep": [
+              281.759682,
+              262.3107,
+              277.003917,
+              246.046568,
+              230.275488
+            ]
+          },
+          {
+            "channel": 5,
+            "name": "LFP06",
+            "counts_per_sweep": [
+              29,
+              24,
+              46,
+              56,
+              55
+            ],
+            "lfp_var_per_sweep": [
+              291.722416,
+              265.560628,
+              288.69693,
+              238.440482,
+              216.499187
+            ]
+          },
+          {
+            "channel": 6,
+            "name": "LFP07",
+            "counts_per_sweep": [
+              34,
+              22,
+              42,
+              56,
+              35
+            ],
+            "lfp_var_per_sweep": [
+              272.774327,
+              264.150678,
+              259.531201,
+              246.356341,
+              225.060402
+            ]
+          },
+          {
+            "channel": 7,
+            "name": "LFP08",
+            "counts_per_sweep": [
+              53,
+              36,
+              55,
+              26,
+              29
+            ],
+            "lfp_var_per_sweep": [
+              263.360295,
+              262.920393,
+              264.504108,
+              224.397797,
+              217.172792
+            ]
+          }
+        ],
+        "total": 1504
+      },
+      "flattened_samples": 20000,
+      "probes": [
+        {
+          "sweep": 0,
+          "local_row": 17,
+          "flattened_row": 17,
+          "channel": 0,
+          "value": 15.346749
+        },
+        {
+          "sweep": 2,
+          "local_row": 1234,
+          "flattened_row": 9234,
+          "channel": 3,
+          "value": -190.381378
+        },
+        {
+          "sweep": 4,
+          "local_row": 3999,
+          "flattened_row": 19999,
+          "channel": 7,
+          "value": -10.252274
+        }
+      ],
+      "notes": "rank-3 lfp [samplesPerSweep, channels, sweeps]; EVQT flattens at load",
+      "processing": {
+        "filter": {
+          "type": "highpass",
+          "cutoff_hz": 1.0,
+          "order": 4
+        },
+        "sweep_flatten": {
+          "flattened_rows": 20000,
+          "stimulus_shift_s": 2.0,
+          "spike_shift_s": 2.0,
+          "lfp_var_reduction": "mean across sweeps"
+        }
+      }
+    },
+    "synth_clamp_cc_v7.mat": {
+      "format": "mat5",
+      "seed": 20261211,
+      "size_bytes": 667003,
+      "fs": 10000.0,
+      "duration_s": 10.0,
+      "dims": {
+        "samples": 100000,
+        "channels": 3,
+        "sweeps": 1
+      },
+      "lfp_class": "single",
+      "channels": [
+        {
+          "index": 0,
+          "name": "Vm",
+          "unit": "mV",
+          "position_um": 0.0,
+          "group": 0
+        },
+        {
+          "index": 1,
+          "name": "Imon",
+          "unit": "pA",
+          "position_um": 50.0,
+          "group": 0
+        },
+        {
+          "index": 2,
+          "name": "Stim",
+          "unit": "pA",
+          "position_um": 100.0,
+          "group": 0
+        }
+      ],
+      "lfp_var": [
+        18.02278,
+        78.018472,
+        78.102497
+      ],
+      "probes": [
+        {
+          "row": 0,
+          "channel": 0,
+          "value": -69.711898,
+          "nonfinite": null
+        },
+        {
+          "row": 43500,
+          "channel": 1,
+          "value": 50.353278,
+          "nonfinite": null
+        },
+        {
+          "row": 99999,
+          "channel": 2,
+          "value": 0.0,
+          "nonfinite": null
+        }
+      ],
+      "stimuli": [
+        0.6,
+        1.85,
+        3.1,
+        4.35,
+        5.6,
+        6.85
+      ],
+      "spikes": {
+        "channels": [],
+        "note": "membrane spikes are in the Vm channel"
+      },
+      "clamp": {
+        "mode": "current_clamp",
+        "holding_mv": -70.0,
+        "spike_peak_mv": 30.0,
+        "expected_spike_count": 114,
+        "sampled_vm_above_zero": 1254,
+        "mean_rate_hz": 11.4,
+        "first_spike_s": 1.6304,
+        "last_spike_s": 9.7642,
+        "steps": [
+          {
+            "onset_s": 0.6,
+            "duration_s": 1.0,
+            "amplitude_pa": -100.0,
+            "spike_count": 0,
+            "rate_hz": 0.0
+          },
+          {
+            "onset_s": 1.85,
+            "duration_s": 1.0,
+            "amplitude_pa": -50.0,
+            "spike_count": 0,
+            "rate_hz": 0.0
+          },
+          {
+            "onset_s": 3.1,
+            "duration_s": 1.0,
+            "amplitude_pa": 0.0,
+            "spike_count": 1,
+            "rate_hz": 1.0
+          },
+          {
+            "onset_s": 4.35,
+            "duration_s": 1.0,
+            "amplitude_pa": 50.0,
+            "spike_count": 15,
+            "rate_hz": 15.0
+          },
+          {
+            "onset_s": 5.6,
+            "duration_s": 1.0,
+            "amplitude_pa": 100.0,
+            "spike_count": 31,
+            "rate_hz": 31.0
+          },
+          {
+            "onset_s": 6.85,
+            "duration_s": 1.0,
+            "amplitude_pa": 200.0,
+            "spike_count": 63,
+            "rate_hz": 63.0
+          }
+        ]
+      },
+      "processing": {
+        "baseline": {
+          "method": "median",
+          "window_s": 0.2
+        },
+        "mean_events": {
+          "window_s": 0.4,
+          "source": "stimuli",
+          "expected_event_count": 6
+        },
+        "expected_spike_sampling": "Vm samples above 0 mV form the action potentials"
+      }
+    },
+    "synth_clamp_vc_v7.mat": {
+      "format": "mat5",
+      "seed": 20261212,
+      "size_bytes": 645485,
+      "fs": 10000.0,
+      "duration_s": 10.0,
+      "dims": {
+        "samples": 100000,
+        "channels": 2,
+        "sweeps": 1
+      },
+      "lfp_class": "single",
+      "channels": [
+        {
+          "index": 0,
+          "name": "Vcmd",
+          "unit": "mV",
+          "position_um": 0.0,
+          "group": 0
+        },
+        {
+          "index": 1,
+          "name": "Imon",
+          "unit": "pA",
+          "position_um": 50.0,
+          "group": 0
+        }
+      ],
+      "lfp_var": [
+        32.899892,
+        32.189237
+      ],
+      "probes": [
+        {
+          "row": 0,
+          "channel": 0,
+          "value": -69.516891,
+          "nonfinite": null
+        },
+        {
+          "row": 43500,
+          "channel": 1,
+          "value": 440.638164,
+          "nonfinite": null
+        },
+        {
+          "row": 99999,
+          "channel": 1,
+          "value": -52.680934,
+          "nonfinite": null
+        }
+      ],
+      "stimuli": [
+        0.6,
+        1.85,
+        3.1,
+        4.35,
+        5.6,
+        6.85
+      ],
+      "spikes": {
+        "channels": [],
+        "note": "voltage clamp has no membrane spikes"
+      },
+      "clamp": {
+        "mode": "voltage_clamp",
+        "holding_mv": -70.0,
+        "steps": [
+          {
+            "onset_s": 0.6,
+            "duration_s": 1.0,
+            "command_mv": -80.0,
+            "steady_current_pa": -58.503,
+            "peak_transient_pa": -63.706,
+            "min_transient_pa": -147.512
+          },
+          {
+            "onset_s": 1.85,
+            "duration_s": 1.0,
+            "command_mv": -60.0,
+            "steady_current_pa": -41.622,
+            "peak_transient_pa": 45.163,
+            "min_transient_pa": -29.218
+          },
+          {
+            "onset_s": 3.1,
+            "duration_s": 1.0,
+            "command_mv": -40.0,
+            "steady_current_pa": -24.682,
+            "peak_transient_pa": 241.982,
+            "min_transient_pa": 4.543
+          },
+          {
+            "onset_s": 4.35,
+            "duration_s": 1.0,
+            "command_mv": -20.0,
+            "steady_current_pa": -7.464,
+            "peak_transient_pa": 440.638,
+            "min_transient_pa": 42.771
+          },
+          {
+            "onset_s": 5.6,
+            "duration_s": 1.0,
+            "command_mv": 0.0,
+            "steady_current_pa": 8.617,
+            "peak_transient_pa": 626.489,
+            "min_transient_pa": 76.516
+          },
+          {
+            "onset_s": 6.85,
+            "duration_s": 1.0,
+            "command_mv": 20.0,
+            "steady_current_pa": 25.011,
+            "peak_transient_pa": 822.026,
+            "min_transient_pa": 109.588
+          }
+        ],
+        "note": "capacitive transient is largest in the first 4 ms after each step"
+      },
+      "processing": {
+        "baseline": {
+          "method": "median",
+          "window_s": 0.2
+        },
+        "mean_events": {
+          "window_s": 0.3,
+          "source": "stimuli",
+          "expected_event_count": 6
+        }
+      }
+    },
+    "synth_edges_v7.mat": {
+      "format": "mat5",
+      "seed": 20261213,
+      "size_bytes": 148673,
+      "fs": 2000.0,
+      "duration_s": 10.0,
+      "dims": {
+        "samples": 20000,
+        "channels": 3,
+        "sweeps": 1
+      },
+      "lfp_class": "single",
+      "channels": [
+        {
+          "index": 0,
+          "name": "LFP01",
+          "unit": "uV",
+          "position_um": 0.0,
+          "group": 0
+        },
+        {
+          "index": 1,
+          "name": "LFP02",
+          "unit": "uV",
+          "position_um": 50.0,
+          "group": 0
+        },
+        {
+          "index": 2,
+          "name": "LFP03",
+          "unit": "uV",
+          "position_um": 100.0,
+          "group": 0
+        }
+      ],
+      "lfp_var": [
+        0.0,
+        22.0,
+        22.0
+      ],
+      "probes": [
+        {
+          "row": 0,
+          "channel": 0,
+          "value": 0.0,
+          "nonfinite": null
+        },
+        {
+          "row": 4000,
+          "channel": 1,
+          "value": null,
+          "nonfinite": "nan"
+        },
+        {
+          "row": 7000,
+          "channel": 1,
+          "value": null,
+          "nonfinite": "inf"
+        },
+        {
+          "row": 7001,
+          "channel": 1,
+          "value": null,
+          "nonfinite": "inf"
+        },
+        {
+          "row": 10000,
+          "channel": 2,
+          "value": -29.511713,
+          "nonfinite": null
+        }
+      ],
+      "stimuli": [
+        -0.05,
+        0.0,
+        10.0,
+        10.1
+      ],
+      "stimuli_note": "first is before the recording, last is after the end; two are at the boundaries",
+      "spikes": {
+        "channels": [],
+        "note": "no spks"
+      },
+      "edges": {
+        "flat_channel": 0,
+        "nan_range_samples": [
+          4000,
+          4099
+        ],
+        "inf_samples": [
+          7000,
+          7001
+        ],
+        "expected_nonfinite": true
+      }
+    },
+    "synth_single_channel_v7.mat": {
+      "format": "mat5",
+      "seed": 20261214,
+      "size_bytes": 78149,
+      "fs": 2000.0,
+      "duration_s": 10.0,
+      "dims": {
+        "samples": 20000,
+        "channels": 1,
+        "sweeps": 1
+      },
+      "lfp_class": "single",
+      "channels": [
+        {
+          "index": 0,
+          "name": "LFP01",
+          "unit": "uV",
+          "position_um": 0.0,
+          "group": 0
+        }
+      ],
+      "lfp_var": [
+        31.376339
+      ],
+      "probes": [
+        {
+          "row": 0,
+          "channel": 0,
+          "value": 100.683015,
+          "nonfinite": null
+        },
+        {
+          "row": 10000,
+          "channel": 0,
+          "value": 167.786505,
+          "nonfinite": null
+        },
+        {
+          "row": 19999,
+          "channel": 0,
+          "value": 112.226295,
+          "nonfinite": null
+        }
+      ],
+      "stimuli": [
+        2.0,
+        6.0
+      ],
+      "spikes": {
+        "seed_label": "synth_single_channel_v7",
+        "total_spikes": 301,
+        "above_threshold": 180,
+        "inside_artifact": 17,
+        "kept_for_mua": 176,
+        "above_fraction": 0.598007,
+        "artifact_window_ms": 20.0,
+        "std_coef": 2.0,
+        "channels": [
+          {
+            "channel": 0,
+            "name": "LFP01",
+            "count": 301,
+            "above_threshold": 180,
+            "inside_artifact": 17,
+            "kept_for_mua": 176,
+            "lfp_var": 31.376339,
+            "threshold_uv": 62.752678,
+            "first_t_s": 0.0515,
+            "last_t_s": 9.9865,
+            "tstamp_sha256": "dad07f044efac4df1146a244f881efbd"
+          }
+        ]
+      },
+      "csd_note": "CSD requires at least 4 channels and must fail cleanly"
+    },
+    "synth_perf_v73.mat": {
+      "format": "mat73",
+      "seed": 20261215,
+      "size_bytes": 4400574,
+      "fs": 10000.0,
+      "duration_s": 15.0,
+      "dims": {
+        "samples": 150000,
+        "channels": 8,
+        "sweeps": 1
+      },
+      "lfp_class": "single",
+      "channels": [
+        {
+          "index": 0,
+          "name": "LFP01",
+          "unit": "uV",
+          "position_um": 0.0,
+          "group": 0
+        },
+        {
+          "index": 1,
+          "name": "LFP02",
+          "unit": "uV",
+          "position_um": 50.0,
+          "group": 0
+        },
+        {
+          "index": 2,
+          "name": "LFP03",
+          "unit": "uV",
+          "position_um": 100.0,
+          "group": 0
+        },
+        {
+          "index": 3,
+          "name": "LFP04",
+          "unit": "uV",
+          "position_um": 150.0,
+          "group": 0
+        },
+        {
+          "index": 4,
+          "name": "LFP05",
+          "unit": "uV",
+          "position_um": 200.0,
+          "group": 0
+        },
+        {
+          "index": 5,
+          "name": "LFP06",
+          "unit": "uV",
+          "position_um": 250.0,
+          "group": 0
+        },
+        {
+          "index": 6,
+          "name": "LFP07",
+          "unit": "uV",
+          "position_um": 300.0,
+          "group": 0
+        },
+        {
+          "index": 7,
+          "name": "LFP08",
+          "unit": "uV",
+          "position_um": 350.0,
+          "group": 0
+        }
+      ],
+      "lfp_var": [
+        113.761762,
+        106.016658,
+        111.529507,
+        115.053135,
+        122.298702,
+        140.484829,
+        148.57646,
+        144.85883
+      ],
+      "probes": [
+        {
+          "row": 0,
+          "channel": 0,
+          "value": 16.035257,
+          "nonfinite": null
+        },
+        {
+          "row": 75000,
+          "channel": 4,
+          "value": -69.980058,
+          "nonfinite": null
+        },
+        {
+          "row": 149999,
+          "channel": 7,
+          "value": -11.06255,
+          "nonfinite": null
+        }
+      ],
+      "stimuli": [
+        3.0,
+        8.0,
+        12.0
+      ],
+      "spikes": {
+        "channels": [],
+        "note": "no spks; performance fixture"
+      },
+      "purpose": "full-signal/viewer cache/readDecimatedWindow smoke"
+    }
+  },
+  "sidecars": {
+    "synth_lfp_csd_channelSettings.stn": {
+      "channels": 32,
+      "purpose": "filter/CSD/mean settings with unknown fields",
+      "size_bytes": 2898
+    },
+    "synth_lfp_mua_channelSettings.stn": {
+      "channels": 8,
+      "purpose": "MUA/mean settings with unknown fields",
+      "size_bytes": 2869
+    }
+  },
+  "total_bytes": 15786456
+}
