@@ -48,7 +48,7 @@ classdef EasyViewerTestHelper
             global m_coef scalingCoefficients ch_inxs wb EV_version
             m_coef = scalingCoefficients(ch_inxs);
             wb = [];
-            EV_version = '1.17.07';
+            EV_version = '1.17.08';
         end
 
         function data = sessionLfp()
