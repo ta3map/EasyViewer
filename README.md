@@ -1,80 +1,116 @@
 # Easy Viewer
 
-[🇬🇧 English](README.md) | [🇷🇺 Русский](README_RU.md)
+[English](README.md) | [Русский](README_RU.md)
 
-A program for viewing and analyzing electrophysiological signals.
+Easy Viewer is a MATLAB application for viewing electrophysiological recordings, navigating stimuli and events, and measuring evoked responses.
 
-## Table of Contents
+Start the program with:
 
-- [Introduction](#introduction)
-- [Getting Started](#getting-started)
-- [Main Components](#main-components)
-- [Detailed Documentation](#detailed-documentation)
+```matlab
+SignalViewer
+```
 
-## Introduction
+or open a file directly:
 
-Easy Viewer is designed for visualization and analysis of multi-channel electrophysiological signals (LFP). The program supports working with various data formats, provides tools for signal processing, event detection, parameter measurement, and analysis automation.
+```matlab
+SignalViewer('path/to/recording.mat')
+```
 
-![Application main window](assets/splash_small.png)
+## Main window
 
-## Getting Started
+The viewer has four working areas:
 
-### Launching the Application
+- left panel: **Overview** and **Response analysis**
+- center: multichannel plot, or a single-channel analysis plot
+- right panel: **Channels**, **Events**, **Stimuli**, and **Measurements**
+- bottom panel: **Free navigation**, **Events**, and **Stimuli**
 
-Launch the application by running the `app()` command in the MATLAB command window. The main window opens with two main modes of operation:
+![Overview](readme/01_overview.png)
 
-- **Signal Viewer** - signal viewing mode
-- **Signal Analysis** - analysis and parameter measurement mode
+Open a recording with **File > Open...**. Recent files are listed under **File > Open Recent**.
 
-![Application main window](docs/user_docs/screenshots/app_main.png)
+## Navigation
 
-### Selecting Operation Mode
+Use the bottom tabs to move through the recording.
 
-Press the **Signal Viewer** button to open the signal viewing window or **Signal Analysis** to open the analysis window. Both modes can work independently, but when one window opens, the other automatically closes.
+- **Free navigation** moves by time. **Relative time** keeps the window around the current reference point.
+- **Events** and **Stimuli** jump from one item to the next.
+- **Before** and **After** set the visible window. **Units** switches `s`, `ms`, and `min`. **Fs** is the processing sample rate.
 
-The **⚙** button opens global application settings.
+![Free navigation](readme/05_free_navigation.png)
 
-## Main Components
+Arrow keys move to the previous or next window, event, or stimulus.
 
-### Signal Viewer
+## Channels, events, and stimuli
 
-The signal viewing window is designed for visualization of multi-channel LFP signals, management of events and stimuli, signal processing, and basic analysis.
+The **Channels** tab controls visibility, scale, color, line width, averaging, CSD, filtering, and baseline subtraction.
 
-Main features:
-- Loading files in ZAV (.mat) and EV (.ev) formats
-- Viewing multi-channel signals with display configuration
-- Event management (manual addition, automatic detection)
-- Stimulus management
-- Signal processing (filtering, mean subtraction, CSD)
-- Analysis tools (Z-score, spectral density, PCA, correlation)
+![Channels](readme/02_channels.png)
 
-Detailed description: [Signal Viewer](docs/user_docs/signal_viewer/signal_viewer_eng.html)
+The **Stimuli** tab lists stimulus times. **Add**, **Delete**, **Clear**, **Average**, **Load**, **Save**, **Shift**, and **Auto** work on the current table.
 
-### Signal Analysis
+![Stimuli](readme/03_stimuli.png)
 
-The analysis window is designed for measuring signal parameters relative to stimuli or events.
+The **Events** tab lists detected or loaded events. Load an `.ev` file with **File > Load events...** or the **Load** button.
 
-Main features:
-- Parameter measurement (slope, peak, onset, baseline)
-- Working with measurement table
-- Signal smoothing
-- Saving results to Excel
-- Hot Resave for automatic re-saving
-- Viewing mean trace by measurements
+![Events](readme/04_events.png)
 
-Detailed description: [Signal Analysis](docs/user_docs/signal_analysis/signal_analysis_eng.html)
+**Option > Import events from stimuli...** creates events from stimulus peaks.
 
-## Detailed Documentation
+![Import events from stimuli](readme/17_import_stimuli.png)
 
-### Main Components
+## Display layers
 
-- [Signal Viewer](docs/user_docs/signal_viewer/signal_viewer_eng.html) - signal viewing and event management
-- [Signal Analysis](docs/user_docs/signal_analysis/signal_analysis_eng.html) - signal parameter measurement
+On **Overview**:
 
-### Processing and Analysis
+- **Stimuli**, **Events**, **CSD**, and **MUA** turn plot layers on or off
+- **CSD settings** and **MUA Settings** open the corresponding dialogs
+- **Y parameters** set channel spacing and vertical limits
 
-- [Signal Processing](docs/user_docs/signal_viewer/signal_processing_eng.html) - filtering, CSD, mean subtraction
-- [Analysis Tools](docs/user_docs/signal_viewer/analysis_tools_eng.html) - Z-score, spectral density, PCA, correlation
-- [Events and Stimuli](docs/user_docs/signal_viewer/events_and_stimuli_eng.html) - event and stimulus management
-- [Parameter Measurements](docs/user_docs/signal_analysis/measurements_eng.html) - slope, peak, onset, baseline
-- [Visualization](docs/user_docs/signal_viewer/visualization_eng.html) - display and graph settings
+![CSD view](readme/24_csd_view.png)
+
+![CSD settings](readme/13_csd_settings.png)
+
+![MUA settings](readme/14_mua_settings.png)
+
+## Response analysis
+
+**Analysis > Response analysis...** or the left **Response analysis** tab opens the measurement workspace.
+
+**Manual** mode selects the channel, polarity, smoothing, baseline and response windows, slope percent, and source. The plot shows the current stimulus or event with baseline, peak, onset, and slope marks.
+
+![Response analysis](readme/06_response_analysis.png)
+
+The **Measurements** table stores results. Current values appear above the table, averages below it.
+
+- **Add** stores the current measurement
+- **Measure all** measures every stimulus or event from the selected source
+- **Delete**, **Clear**, and **Save...** edit or export the table
+
+![Measurements](readme/07_measurements.png)
+
+**Automatic** runs event detection and then measures the applied events with the same settings.
+
+![Automatic analysis](readme/08_analysis_automatic.png)
+
+## Processing and averages
+
+- **Option > Filtering...** applies frequency filtering and smoothing
+- **Option > Average subtraction...** subtracts the mean of selected channels
+- **Option > Mean Events...** builds average waveforms for events or stimuli
+
+![Filtering](readme/09_filtering.png)
+
+![Average subtraction](readme/19_average_subtraction.png)
+
+![Mean Events](readme/10_mean_events.png)
+
+## Files
+
+Easy Viewer opens ZAV `.mat` recordings. Channel settings are stored next to the recording as `*_channelSettings.stn`. Events are stored as `.ev` files.
+
+**File > Convert** imports ABF, Neuralynx, and Open Ephys recordings into ZAV.
+
+## License
+
+See [LICENSE.md](LICENSE.md).

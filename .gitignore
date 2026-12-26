@@ -4,33 +4,9 @@
 /deploy/out/
 /dist/
 
-# Python virtual environment
-venv/
-__pycache__/
-*.pyc
-*.pyo
-*.pyd
-.Python
-env/
-pip-log.txt
-pip-delete-this-directory.txt
-.tox/
-.coverage
-.coverage.*
-.cache
-nosetests.xml
-coverage.xml
-*.cover
 *.log
 /tests/out/
 .git
-.mypy_cache
-.pytest_cache
-.hypothesis
-
-# Database files
-*.db
-database/
 
 # Data examples
 data_examples/
@@ -38,9 +14,7 @@ data_examples/
 # VS Code settings
 .vscode/
 
-# Script source files
-modules/script_source/
-
-# Project scripts folder (not deploy/)
-/scripts/
 easVieLog.txt
+
+# External documentation tester
+/docbot/
