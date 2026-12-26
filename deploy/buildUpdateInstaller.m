@@ -6,9 +6,23 @@ function buildUpdateInstaller()
     end
 
     if exist(p.updateDir, 'dir')
-        rmdir(p.updateDir, 's');
+        archiveOldFiles(p.updateDir, 'EasyView_*_update.exe');
+        entries = dir(p.updateDir);
+        for i = 1:numel(entries)
+            name = entries(i).name;
+            if strcmp(name, '.') || strcmp(name, '..') || strcmp(name, 'old versions')
+                continue;
+            end
+            path = fullfile(p.updateDir, name);
+            if entries(i).isdir
+                rmdir(path, 's');
+            else
+                delete(path);
+            end
+        end
+    else
+        mkdir(p.updateDir);
     end
-    mkdir(p.updateDir);
 
     payloadZip = fullfile(p.updateDir, 'payload.zip');
     zip(payloadZip, {'EasyView.exe', 'splash.png', 'assets', 'configs', 'docs'}, p.applicationDir);
@@ -36,6 +50,21 @@ function buildUpdateInstaller()
         if ~exist(destDir, 'dir')
             mkdir(destDir);
         end
+        archiveOldFiles(destDir, 'EasyView_*_update.exe');
         copyfile(installerExe, fullfile(destDir, installerName), 'f');
+    end
+end
+
+function archiveOldFiles(rootDir, pattern)
+    oldDir = fullfile(rootDir, 'old versions');
+    files = dir(fullfile(rootDir, pattern));
+    for i = 1:numel(files)
+        if files(i).isdir
+            continue;
+        end
+        if ~exist(oldDir, 'dir')
+            mkdir(oldDir);
+        end
+        movefile(fullfile(rootDir, files(i).name), fullfile(oldDir, files(i).name), 'f');
     end
 end

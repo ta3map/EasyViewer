@@ -1952,9 +1952,21 @@ function signalViewerGUI(filePath)
     function updateSliderMaxValue()
         events_exist = ~isempty(events);
         stims_exist = ~isempty(stims);
-        if ~isempty(time)
-            set(timeSlider, 'Min', time(1));
-            set(timeSlider, 'Max', time(end));
+        switch selectedCenter
+            case 'stimulus'
+                if stims_exist
+                    setSliderRangeSafe(timeSlider, stims(1), stims(end));
+                else
+                    setSliderRangeSafe(timeSlider, time(1), time(end));
+                end
+            case 'events'
+                if events_exist
+                    setSliderRangeSafe(timeSlider, events(1), events(end));
+                else
+                    setSliderRangeSafe(timeSlider, time(1), time(end));
+                end
+            case 'continuous'
+                setSliderRangeSafe(timeSlider, time(1), time(end));
         end
         nEvents = max(numel(events), 1);
         nStims = max(numel(stims), 1);
@@ -1964,6 +1976,28 @@ function signalViewerGUI(filePath)
         set(stimNavSlider, 'Value', min(max(stim_inx, 1), nStims));
         set(eventDeleteEdit, 'String', num2str(event_inx));
         set(stimNavEdit, 'String', num2str(stim_inx));
+    end
+
+    function setSliderRangeSafe(sliderHandle, newMin, newMax)
+        if ~isfinite(newMin) || ~isfinite(newMax) || newMax <= newMin
+            return;
+        end
+        oldMin = get(sliderHandle, 'Min');
+        oldMax = get(sliderHandle, 'Max');
+        oldValue = get(sliderHandle, 'Value');
+
+        wideMin = min(oldMin, newMin);
+        wideMax = max(oldMax, newMax);
+        if wideMin < oldMin || wideMax > oldMax
+            set(sliderHandle, 'Min', wideMin, 'Max', wideMax);
+        end
+
+        clampedValue = min(max(oldValue, newMin), newMax);
+        set(sliderHandle, 'Value', clampedValue);
+
+        if oldMin ~= newMin || oldMax ~= newMax
+            set(sliderHandle, 'Min', newMin, 'Max', newMax);
+        end
     end
     
     % Функция обратного вызова слайдера
