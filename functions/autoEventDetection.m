@@ -142,6 +142,19 @@ function [events_detected, Trace_out, time_res, amplitudes_detected, widths_dete
         prominences = prominences(time_mask);
     end
 
+    minAmplitudePercent = 30;
+    if isfield(params, 'MinAmplitudePercent') && isfinite(params.MinAmplitudePercent)
+        minAmplitudePercent = params.MinAmplitudePercent;
+    end
+    if minAmplitudePercent > 0 && ~isempty(amplitudes_detected)
+        largest = max(abs(amplitudes_detected));
+        keep = abs(amplitudes_detected) >= largest * minAmplitudePercent / 100;
+        events_detected = events_detected(keep);
+        amplitudes_detected = amplitudes_detected(keep);
+        widths_detected = widths_detected(keep);
+        prominences = prominences(keep);
+    end
+
     [channels_detected, metadata_detected, prominences_detected, indices_detected] = ...
         buildDetectionMetadata(events_detected, amplitudes_detected, prominences, params);
 

@@ -217,7 +217,7 @@ internal static class Program
         {
             DeleteDirectoryIfExists(Path.Combine(root, "imageformats"));
         }
-        if (File.Exists(Path.Combine(root, "python", "easy", "_client.py")))
+        if (Directory.Exists(Path.Combine(root, "python")))
         {
             DeleteDirectoryIfExists(Path.Combine(root, "python"));
         }

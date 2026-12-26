@@ -45,7 +45,7 @@ for i = 1:nNeed
         continue;
     end
     set(texts(i), 'Position', [xs(i), ys(i), 0], 'String', strings{i}, ...
-        'Color', lineStyle.LabelColor, 'FontSize', lineStyle.LabelFontSize, ...
+        'Color', toRgbColor(lineStyle.LabelColor), 'FontSize', lineStyle.LabelFontSize, ...
         'FontWeight', lineStyle.LabelFontWeight, 'Visible', 'on');
     if ~isempty(cb)
         set(texts(i), 'HitTest', 'on', 'ButtonDownFcn', cb);
@@ -64,7 +64,7 @@ for i = 1:nNeed
             x2 = ext(1) + ext(3) + padX;
             y2 = ext(2) + ext(4) + padY;
             set(rects(i), 'XData', [x1 x2 x2 x1], 'YData', [y1 y1 y2 y2], ...
-                'FaceColor', lineStyle.LabelBackgroundColor, 'Visible', 'on');
+                'FaceColor', toRgbColor(lineStyle.LabelBackgroundColor), 'Visible', 'on');
             if ~isempty(cb)
                 set(rects(i), 'HitTest', 'on', 'ButtonDownFcn', cb);
             end

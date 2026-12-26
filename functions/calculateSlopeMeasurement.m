@@ -2,7 +2,7 @@ function [slope_value, slope_angle, peak_time, peak_value, baseline_value, onset
     calculateSlopeMeasurement(channel_data, time_vector, baseline_start, baseline_end, peak_start, peak_end, ...
     slope_percent, peak_polarity, rel_shift)
     % calculateSlopeMeasurement - расчет всех результатов измерения (slope, peak, onset, baseline)
-    % Адаптированная версия calculateResults() из signalAnalysisGUI
+    % Расчет slope, peak, onset и baseline
     %
     % Входные параметры:
     %   channel_data   - вектор данных канала [samples x 1]

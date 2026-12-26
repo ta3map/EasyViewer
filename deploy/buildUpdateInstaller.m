@@ -25,7 +25,7 @@ function buildUpdateInstaller()
     end
 
     payloadZip = fullfile(p.updateDir, 'payload.zip');
-    zip(payloadZip, {'EasyView.exe', 'splash.png', 'assets', 'configs', 'docs'}, p.applicationDir);
+    zip(payloadZip, {'EasyView.exe', 'splash.png', 'assets', 'configs'}, p.applicationDir);
 
     versionFile = fullfile(p.updateDir, 'update_version.txt');
     fid = fopen(versionFile, 'w');

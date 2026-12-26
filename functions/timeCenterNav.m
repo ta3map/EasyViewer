@@ -1,5 +1,5 @@
 function varargout = timeCenterNav(action, varargin)
-    % Shared time-center navigation used by signalViewerGUI and signalAnalysisGUI.
+    % Shared time-center navigation used by signalViewerGUI.
     % Modes: continuous, stimulus, events (popup lists only modes with data in memory).
 
     global selectedCenter events event_inx events_exist stims stim_inx stims_exist

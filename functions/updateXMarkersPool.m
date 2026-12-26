@@ -82,19 +82,5 @@ end
 end
 
 function rgb = toRgbColorPool(colorValue)
-if isnumeric(colorValue) && numel(colorValue) == 3
-    rgb = colorValue(:)';
-    return;
-end
-switch colorValue
-    case 'r', rgb = [1 0 0];
-    case 'g', rgb = [0 1 0];
-    case 'b', rgb = [0 0 1];
-    case 'k', rgb = [0 0 0];
-    case 'y', rgb = [1 1 0];
-    case 'm', rgb = [1 0 1];
-    case 'c', rgb = [0 1 1];
-    case 'w', rgb = [1 1 1];
-    otherwise, rgb = [0 0 0];
-end
+    rgb = toRgbColor(colorValue);
 end

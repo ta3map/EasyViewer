@@ -2,7 +2,7 @@
 
 [English](README.md) | [Русский](README_RU.md)
 
-Easy Viewer is a MATLAB application for viewing electrophysiological recordings, navigating stimuli and events, and measuring evoked responses.
+Easy Viewer is a MATLAB application for viewing electrophysiological recordings, finding events, measuring responses, and building average waveforms.
 
 Start the program with:
 
@@ -16,100 +16,117 @@ or open a file directly:
 SignalViewer('path/to/recording.mat')
 ```
 
-## Main window
+## Open a recording and look at the traces
 
-The viewer has four working areas:
+Open **File > Open...** and choose a ZAV `.mat` file. Recent files are listed under **File > Open Recent**. After the file loads, the plot shows the channels, and the right panel shows the current stimuli or events.
 
-- left panel: **Overview** and **Response analysis**
-- center: multichannel plot, or a single-channel analysis plot
-- right panel: **Channels**, **Events**, **Stimuli**, and **Measurements**
-- bottom panel: **Free navigation**, **Events**, and **Stimuli**
+![Main window after opening a recording](readme/01_overview.png)
 
-![Overview](readme/01_overview.png)
+The left panel switches **Overview** and **Response analysis**. The center is the plot. The right panel holds **Channels**, **Events**, **Stimuli**, and **Measurements**. The bottom panel moves through the recording.
 
-Open a recording with **File > Open...**. Recent files are listed under **File > Open Recent**.
+## Move to the needed time, event, or stimulus
 
-## Navigation
+To inspect another part of the recording, open **Free navigation** and drag the slider. **Relative time** keeps the window around the current point. **Before** and **After** set how much time is visible. **Units** switches `s`, `ms`, and `min`. **Fs** is the processing sample rate.
 
-Use the bottom tabs to move through the recording.
+![Free navigation slider](readme/05_free_navigation_slider.png)
 
-- **Free navigation** moves by time. **Relative time** keeps the window around the current reference point.
-- **Events** and **Stimuli** jump from one item to the next.
-- **Before** and **After** set the visible window. **Units** switches `s`, `ms`, and `min`. **Fs** is the processing sample rate.
+To jump from one stimulus or event to the next, open the **Events** or **Stimuli** tab at the bottom, or use the arrow keys.
 
-![Free navigation](readme/05_free_navigation.png)
+## Show, hide, or rescale channels
 
-Arrow keys move to the previous or next window, event, or stimulus.
+Open the **Channels** tab on the right. Turn **Enabled** off for traces you do not need. Change **Scale**, **Color**, and **Line Width** for the remaining channels. The same table also marks averaging, CSD, filtering, and baseline subtraction.
 
-## Channels, events, and stimuli
+![Channels tab and channel table](readme/02_channels.png)
 
-The **Channels** tab controls visibility, scale, color, line width, averaging, CSD, filtering, and baseline subtraction.
+After you change the table, the plot updates to the selected channels and scales.
 
-![Channels](readme/02_channels.png)
+## Check or edit stimulus times
 
-The **Stimuli** tab lists stimulus times. **Add**, **Delete**, **Clear**, **Average**, **Load**, **Save**, **Shift**, and **Auto** work on the current table.
+Open the **Stimuli** tab. The table lists stimulus times. Use **Add**, **Delete**, **Clear**, **Load**, **Save**, **Shift**, and **Auto** to edit the list. **Average** builds the mean stimulus waveform.
 
-![Stimuli](readme/03_stimuli.png)
+![Stimuli tab and stimulus table](readme/03_stimuli.png)
 
-The **Events** tab lists detected or loaded events. Load an `.ev` file with **File > Load events...** or the **Load** button.
+Select a row to center the plot on that stimulus.
 
-![Events](readme/04_events.png)
+## Load events or inspect detected events
 
-**Option > Import events from stimuli...** creates events from stimulus peaks.
+Open the **Events** tab. Load an `.ev` file with **Load** or **File > Load events...**. The table shows time, comment, amplitude, and channel. Select a row to center the plot on that event. **Average** builds the mean event waveform.
 
-![Import events from stimuli](readme/17_import_stimuli.png)
+![Events tab and event table](readme/04_events.png)
 
-## Display layers
+If the recording has no events yet, detect them first.
 
-On **Overview**:
+## Detect events in the recording
 
-- **Stimuli**, **Events**, **CSD**, and **MUA** turn plot layers on or off
-- **CSD settings** and **MUA Settings** open the corresponding dialogs
-- **Y parameters** set channel spacing and vertical limits
+Open **Analysis > Autodetection...**. Set **Mode** to **Negative** or **Positive**, choose the channel, and set **Threshold**, **Amplitude at least**, and **Baseline before event**. Press **Refresh** and check the preview: the found events are marked on the trace. Press **Apply** to write them to the **Events** table.
 
-![CSD view](readme/24_csd_view.png)
+![Auto Event Detection with found events](readme/11_autodetect.png)
 
-![CSD settings](readme/13_csd_settings.png)
+After Apply, the events appear in the **Events** table and on the plot.
 
-![MUA settings](readme/14_mua_settings.png)
+## Show the CSD map
 
-## Response analysis
+Go to the stimulus. To see the current source density of the response, turn on **CSD** in the left **Overview** panel. The map is drawn under the traces.
 
-**Analysis > Response analysis...** or the left **Response analysis** tab opens the measurement workspace.
+![CSD view](readme/24_csd_view_v3.png)
 
-**Manual** mode selects the channel, polarity, smoothing, baseline and response windows, slope percent, and source. The plot shows the current stimulus or event with baseline, peak, onset, and slope marks.
+If the map needs other channels, contrast, or smoothing, open **CSD settings**, mark the channels, set **Contrast Coef** and **Smooth Coef**, then press **Apply**.
 
-![Response analysis](readme/06_response_analysis.png)
+![CSD Displaying Settings](readme/13_csd_settings.png)
 
-The **Measurements** table stores results. Current values appear above the table, averages below it.
+CSD needs at least four consecutive channels.
 
-- **Add** stores the current measurement
-- **Measure all** measures every stimulus or event from the selected source
-- **Delete**, **Clear**, and **Save...** edit or export the table
+## Show MUA on the plot
 
-![Measurements](readme/07_measurements.png)
+Go to the stimulus. To overlay the multiunit activity of the response, turn on **MUA** in the left **Overview** panel. The layer is drawn under the traces.
 
-**Automatic** runs event detection and then measures the applied events with the same settings.
+![MUA view](readme/26_mua_view.png)
 
-![Automatic analysis](readme/08_analysis_automatic.png)
+If the overlay needs another threshold, render mode, or color, open **MUA Settings**, enable **Show MUA**, set **MUA coef**, **Render mode**, **Bin size**, **Mask alpha**, and color, then press **Apply**.
 
-## Processing and averages
+![MUA Settings](readme/14_mua_settings.png)
 
-- **Option > Filtering...** applies frequency filtering and smoothing
-- **Option > Average subtraction...** subtracts the mean of selected channels
-- **Option > Mean Events...** builds average waveforms for events or stimuli
+The MUA layer appears when the recording contains spike data.
 
-![Filtering](readme/09_filtering.png)
+## Measure an evoked response
 
-![Average subtraction](readme/19_average_subtraction.png)
+Open **Response analysis**. In **Manual**, choose the channel, set **Source** to **Stimuli**, set **Polarity** to **Negative** for a downward response, and set the baseline and response windows. The plot shows the current stimulus with baseline, peak, onset, and slope marks. The **Measurements** tab on the right stores the results: **Add** saves the current measurement, **Measure all** measures every stimulus, and **Save...** exports the table. Current values are above the table, averages below it.
 
-![Mean Events](readme/10_mean_events.png)
+![Measure a stimulus response and store it](readme/06_measure_stimulus_response_v2.png)
 
-## Files
+When the marks sit on the stimulus response, press **Add** or **Measure all**, then **Save...**.
 
-Easy Viewer opens ZAV `.mat` recordings. Channel settings are stored next to the recording as `*_channelSettings.stn`. Events are stored as `.ev` files.
+## Detect events and measure them in one pass
 
-**File > Convert** imports ABF, Neuralynx, and Open Ephys recordings into ZAV.
+Open **Response analysis** and switch to **Automatic**. Press **Detect events...**, check the detector preview, apply the events, and the same measurement settings are used for the applied events.
+
+![Automatic response analysis](readme/08_analysis_automatic.png)
+
+The results go to the **Measurements** table.
+
+## Filter or smooth the traces
+
+Open **Option > Filtering...**. Mark the channels, set filter type, frequencies, order, and smoothing. Press **Check Filtration** to compare the spectrum, then **Apply**.
+
+## Subtract the average of selected channels
+
+Open **Option > Average subtraction...**. Enable the channels whose mean should be removed, then press **Apply**.
+
+## Build a mean event or stimulus waveform
+
+Open **Option > Mean Events...**, or press **Average** on the **Events** or **Stimuli** tab. Choose the source, optional **CSD** or **MUA**, the index range, and the mean window. Press **Calculate**.
+
+![Mean Parameters](readme/10_mean_events.png)
+
+The result window shows the average traces for the selected events or stimuli.
+
+![Mean event waveforms](readme/25_mean_events_result.png)
+
+Use **LFP gap** and **Profile** in that window if you need a different channel spacing or a profile slice.
+
+## Convert a recording or keep the results
+
+**File > Convert** imports ABF, Neuralynx, and Open Ephys recordings into ZAV. Channel settings are stored next to the recording as `*_channelSettings.stn`. Events are stored as `.ev` files.
 
 ## License
 

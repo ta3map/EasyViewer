@@ -1,6 +1,6 @@
 function metadata = prepareSlopeMeasurementMetadata(measurement_metadata, params, stim_time, stim_inx, time_back, time_forward)
     % prepareSlopeMeasurementMetadata - подготовка полной структуры metadata для результата измерения
-    % Создает структуру metadata совместимую с signalAnalysisGUI
+    % Создает структуру metadata результата измерения
     %
     % Входные параметры:
     %   measurement_metadata - метаданные из calculateMeasurementByType
@@ -11,7 +11,7 @@ function metadata = prepareSlopeMeasurementMetadata(measurement_metadata, params
     %   time_forward          - время вперед от стимула
     %
     % Выходные параметры:
-    %   metadata - полная структура metadata совместимая с signalAnalysisGUI
+    %   metadata - полная структура metadata результата измерения
     
     % Копируем базовые метаданные из measurement_metadata
     metadata = measurement_metadata;
@@ -52,7 +52,7 @@ function metadata = prepareSlopeMeasurementMetadata(measurement_metadata, params
     metadata.show_slope = true;
     metadata.show_peak = true;
     
-    % Сохраняем настройки сглаживания (с правильными названиями для совместимости с signalAnalysisGUI)
+    % Сохраняем настройки сглаживания
     if isfield(params, 'SmoothingEnabled')
         metadata.analysis_smooth_enabled = logical(params.SmoothingEnabled);
     else

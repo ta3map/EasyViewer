@@ -112,7 +112,6 @@ function iosPlayerGUI(iosPath)
             debugState('iosPlayerGUI', 'Saved file settings: %s', state.iosPath);
         end
         delete(fig);
-        manageMainWindows('IosPlayerGUI');
     end
 
     function autoOpenLastFile(fig, ax)

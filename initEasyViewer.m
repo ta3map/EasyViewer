@@ -12,5 +12,4 @@ function initEasyViewer()
     addpath(genpath(fullfile(EV_path, 'functions')));
 
     loadGlobalSettings();
-    initDbPath();
 end

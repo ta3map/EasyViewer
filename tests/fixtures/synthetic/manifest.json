@@ -1577,7 +1577,7 @@
           "value": -10.252274
         }
       ],
-      "notes": "rank-3 lfp [samplesPerSweep, channels, sweeps]; Easy flattens at load",
+      "notes": "rank-3 lfp [samplesPerSweep, channels, sweeps]; EasyViewer flattens at load",
       "processing": {
         "filter": {
           "type": "highpass",

@@ -235,7 +235,7 @@ function signalViewerGUI(filePath)
     outside_calling_filepath = [];
     call_mean_events = @meanEventsCallback;
     call_csd = @ShowCSDButtonCallback;
-    % call_closeall убрано - теперь это делает главное окно app.m
+    % call_closeall убрано
     call_resetMainWindowButtons = @resetMainWindowButtons;
     call_updateTable = @updateTable;
     call_setStandardChannelSettings = @setStandardChannelSettings;
@@ -666,8 +666,6 @@ function signalViewerGUI(filePath)
     uimenu(helpMenu, 'Label', 'About EasyViewer', 'Callback', @(~,~)showAboutProgram(), 'Tag', 'about_action');
     diagnosticsMenu = uimenu(helpMenu, 'Label', 'Diagnostics', 'Tag', 'diagnostics_menu');
     uimenu(diagnosticsMenu, 'Label', 'Show log...', 'Callback', @(~,~)showAboutCurrentFile(), 'Tag', 'diagnostics_action');
-    uimenu(helpMenu, 'Label', 'Report a problem...', 'Callback', @(~,~)showHelp('signal_viewer'), 'Tag', 'report_problem_action');
-
     rebuildRecentMenu();
     setViewerMenusEnable('off');
     %%
@@ -744,7 +742,7 @@ function signalViewerGUI(filePath)
     f.WindowButtonMotionFcn = @(src, event)ButtonMotionFcn(multiax, f);
     f.WindowButtonUpFcn = @(src, event)ButtonUpFcn(multiax, f);
     
-    % Используем базовое положение из JSON (как в signalAnalysisGUI.m)
+    % Используем базовое положение из JSON
     figure_position = base_figure_position;
     
     % Разворачиваем окно после успешной инициализации
@@ -930,13 +928,8 @@ function signalViewerGUI(filePath)
         % Сбрасываем состояние загруженного файла перед закрытием окна
         % Сессия ZAV остаётся в памяти для других GUI
         
-        % Удаляем окно
         delete(src);
-        
-        manageMainWindows('SignalViewerGUI');
     end
-
-    % Функция closeAllButOne убрана - теперь это делает главное окно app.m
 
     % Callback для сброса параметров
     function resetParametersCallback(~, ~)
@@ -1168,12 +1161,6 @@ function signalViewerGUI(filePath)
 
     end
 
-    
-    % вызов файл-менеджера
-    function fileManagerBtnClb(~, ~)
-        fileManagerGUI();
-    end
-    
     function showHideRightPanel()
         
         if visualSettings.side_panel_visible

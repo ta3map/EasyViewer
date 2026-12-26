@@ -19,17 +19,16 @@ function wasApplied = setupSignalFilteringGUI()
     % Создание и настройка главного окна
     fig = figure('Name', 'Signal Filtering', 'Tag', figTag, ...
         'NumberTitle', 'off', ...
-        'MenuBar', 'none', 'ToolBar', 'none', 'Position', [100, 100, 450, 600], ...
+        'MenuBar', 'none', 'ToolBar', 'none', 'Position', [100, 100, 720, 560], ...
         'Resize', 'off',  'WindowStyle', 'modal');
     
     % Таблица для выбора каналов
     tableData = [channelNames(ch_inxs); num2cell(filter_avaliable(ch_inxs))]';
-    SubMeanSettings_coords = [10, 300, 300, 300];
     hTable = uitable('Parent', fig, 'Data', tableData, ...
         'ColumnName', {'Channel', 'Enabled'}, ...
         'ColumnFormat', {'char', 'logical'}, ...
         'ColumnEditable', [false true], ...
-        'Position', SubMeanSettings_coords, 'CellEditCallback', @checkbtns);
+        'Position', [16, 300, 400, 240], 'CellEditCallback', @checkbtns);
     
     filterEnabledVal = true;
     if isfield(filterSettings, 'filterEnabled')
@@ -42,7 +41,7 @@ function wasApplied = setupSignalFilteringGUI()
 
     % Чекбокс: фильтрация по частотам (вкл/выкл)
     hFilterEnabled = uicontrol('Style', 'checkbox', 'String', 'Frequency filtering', ...
-        'Position', [320, 572, 200, 22], 'Value', filterEnabledVal, 'Callback', @filterEnabledCallback);
+        'Position', [440, 512, 200, 22], 'Value', filterEnabledVal, 'Callback', @filterEnabledCallback);
 
     % Выбор типа фильтра
     filterTypes = {'highpass', 'bandpass', 'lowpass'};
@@ -50,16 +49,19 @@ function wasApplied = setupSignalFilteringGUI()
     if isempty(filterIndex)
         filterIndex = 1;
     end
+    uicontrol('Style', 'text', 'Position', [440, 478, 110, 18], 'String', 'Type:', 'HorizontalAlignment', 'left');
     hFilterType = uicontrol('Style', 'popup', 'String', filterTypes, ...
-        'Position', [320, 545, 100, 25], 'Callback', @filterTypeCallback, 'Value', filterIndex);
+        'Position', [560, 476, 140, 25], 'Callback', @filterTypeCallback, 'Value', filterIndex);
 
-    uicontrol('Style', 'text', 'Position', [320, 527, 30, 15], 'String', 'Hz', 'HorizontalAlignment', 'left');
-    hFreqLow = uicontrol('Style', 'edit', 'Position', [320, 502, 50, 25], 'String', num2str(filterSettings.freqLow));
-    uicontrol('Style', 'text', 'Position', [380, 527, 30, 15], 'String', 'Hz', 'HorizontalAlignment', 'left');
-    hFreqHigh = uicontrol('Style', 'edit', 'Position', [380, 502, 50, 25], 'String', num2str(filterSettings.freqHigh));
+    uicontrol('Style', 'text', 'Position', [440, 444, 120, 18], 'String', 'Lower Frequency:', 'HorizontalAlignment', 'left');
+    hFreqLow = uicontrol('Style', 'edit', 'Position', [560, 442, 100, 25], 'String', num2str(filterSettings.freqLow));
+    uicontrol('Style', 'text', 'Position', [666, 444, 30, 18], 'String', 'Hz', 'HorizontalAlignment', 'left');
+    uicontrol('Style', 'text', 'Position', [440, 410, 120, 18], 'String', 'Upper Frequency:', 'HorizontalAlignment', 'left');
+    hFreqHigh = uicontrol('Style', 'edit', 'Position', [560, 408, 100, 25], 'String', num2str(filterSettings.freqHigh));
+    uicontrol('Style', 'text', 'Position', [666, 410, 30, 18], 'String', 'Hz', 'HorizontalAlignment', 'left');
 
-    uicontrol('Style', 'text', 'Position', [320, 472, 110, 15], 'String', 'Filter Order:', 'HorizontalAlignment', 'left');
-    hOrder = uicontrol('Style', 'edit', 'Position', [320, 447, 50, 25], 'String', filterSettings.order);
+    uicontrol('Style', 'text', 'Position', [440, 376, 110, 18], 'String', 'Filter Order:', 'HorizontalAlignment', 'left');
+    hOrder = uicontrol('Style', 'edit', 'Position', [560, 374, 80, 25], 'String', filterSettings.order);
 
     smoothSpanVal = 0;
     if isfield(filterSettings, 'smoothSpan')
@@ -71,31 +73,30 @@ function wasApplied = setupSignalFilteringGUI()
     end
     % Чекбокс: сглаживание
     hSmoothEnabled = uicontrol('Style', 'checkbox', 'String', 'Smoothing', ...
-        'Position', [320, 422, 120, 22], 'Value', smoothEnabledVal, 'Callback', @smoothEnabledCallback);
-    uicontrol('Style', 'text', 'Position', [320, 397, 140, 15], 'String', 'Smooth (samples):', 'HorizontalAlignment', 'left');
-    hSmoothSpan = uicontrol('Style', 'edit', 'Position', [320, 372, 50, 25], 'String', num2str(smoothSpanVal));
+        'Position', [440, 336, 120, 22], 'Value', smoothEnabledVal, 'Callback', @smoothEnabledCallback);
+    uicontrol('Style', 'text', 'Position', [440, 302, 120, 18], 'String', 'Smooth (samples):', 'HorizontalAlignment', 'left');
+    hSmoothSpan = uicontrol('Style', 'edit', 'Position', [560, 300, 80, 25], 'String', num2str(smoothSpanVal));
     smoothMethods = {'moving', 'median'};
     smoothMethodIdx = find(strcmp(smoothMethodVal, smoothMethods), 1);
     if isempty(smoothMethodIdx)
         smoothMethodIdx = 1;
     end
-    uicontrol('Style', 'text', 'Position', [320, 347, 80, 15], 'String', 'Method:', 'HorizontalAlignment', 'left');
-    hSmoothMethod = uicontrol('Style', 'popup', 'String', smoothMethods, 'Position', [320, 322, 80, 25], 'Value', smoothMethodIdx);
+    uicontrol('Style', 'text', 'Position', [440, 268, 80, 18], 'String', 'Method:', 'HorizontalAlignment', 'left');
+    hSmoothMethod = uicontrol('Style', 'popup', 'String', smoothMethods, 'Position', [560, 266, 100, 25], 'Value', smoothMethodIdx);
 
-    % Ось для отображения графика
-    ax = axes('Parent', fig, 'Position', [.1 .1 .8 .35]);
+    uicontrol('Style', 'pushbutton', 'String', 'Select ALL', 'Position', [16, 266, 110, 26], 'Callback', @selectAll);
+    uicontrol('Style', 'pushbutton', 'String', 'Deselect ALL', 'Position', [134, 266, 120, 26], 'Callback', @deselectAll);
+
+    ax = axes('Parent', fig, 'Units', 'pixels', 'Position', [50, 56, 366, 166]);
     xlabel('Frequency (Hz)');
     ylabel('Power/Frequency (dB/Hz)');
-    title('Frequency Response');
+    title('Check Filtration');
     grid on;
-    set(ax, 'Visible', 'off');    
-    
-    
-    uicontrol('Style', 'pushbutton', 'String', 'Select ALL', 'Position', [320, 292, 110, 25], 'Callback', @selectAll);
-    uicontrol('Style', 'pushbutton', 'String', 'Deselect ALL', 'Position', [320, 262, 110, 25], 'Callback', @deselectAll);
-    checkfiltbtn = uicontrol('Style', 'pushbutton', 'String', 'Check Filtration', 'Position', [320, 212, 110, 25], 'Enable', 'on', 'Callback', {@checkFiltration, ax});
-    uicontrol('Style', 'pushbutton', 'String', 'Apply', 'Position', [320, 182, 70, 25], 'Enable', 'on', 'Callback', @applySettings);
-    uicontrol('Style', 'pushbutton', 'String', 'Cancel', 'Position', [320, 152, 70, 25], 'Enable', 'on', 'Callback', @cancelSettings);
+    set(ax, 'Visible', 'off');
+    checkfiltbtn = uicontrol('Style', 'pushbutton', 'String', 'Check Filtration', 'Position', [16, 232, 140, 26], 'Enable', 'on', 'Callback', {@checkFiltration, ax});
+
+    uicontrol('Style', 'pushbutton', 'String', 'Apply', 'Position', [520, 16, 90, 28], 'Enable', 'on', 'Callback', @applySettings);
+    uicontrol('Style', 'pushbutton', 'String', 'Cancel', 'Position', [618, 16, 90, 28], 'Enable', 'on', 'Callback', @cancelSettings);
 
     updateControlsBySelectedChannels();
     filterTypeCallback(hFilterType);

@@ -1,6 +1,6 @@
 function result_info = saveSlopeMeasurementResults(slope_measurement_results, excel_path, timeUnitFactor, matFilePath, matFileName, params)
     % saveSlopeMeasurementResults - сохранение результатов в Excel файл
-    % Адаптированная версия saveResults() из signalAnalysisGUI без диалога выбора файла
+    % Сохранение результатов измерения в Excel
     %
     % Входные параметры:
     %   slope_measurement_results - массив структур результатов
@@ -21,7 +21,7 @@ function result_info = saveSlopeMeasurementResults(slope_measurement_results, ex
         return;
     end
     
-    % Названия колонок (как в signalAnalysisGUI)
+    % Названия колонок
     table_column_names = {'Stimulus', 'Slope', 'Peak Time (rel)', 'Peak Time (abs)', 'Peak Amplitude', 'Peak Value (rel)', 'Onset Time (rel)', 'Onset Time (abs)', 'Peak - Onset', 'Baseline', 'Channel', 'Stim Time', 'Info'};
     
     try

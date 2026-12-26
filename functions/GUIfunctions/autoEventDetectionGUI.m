@@ -10,6 +10,7 @@ function autoEventDetectionGUI()
     global hSearchAroundStimuli hSearchWindow hSearchAroundDirection stims_exist stims
     global hUseTimeRange hStartTime hEndTime time
     global hShowMeanPreview
+    global hMinAmplitudePercent hBaselineBeforeStart hBaselineBeforeEnd
     global wb
     global autodetection_settings
     global autoDetectionAccum
@@ -89,12 +90,22 @@ function autoEventDetectionGUI()
     uicontrol(detectionFig, 'Style', 'text', 'Position', getElementPosition('chPosText'), 'String', 'Channel:', 'Tag', 'chPosText');
     hMainChannel = uicontrol(detectionFig, 'Style', 'popupmenu', 'Position', getElementPosition('chPos'), 'String', channelNames, 'Callback', @mainChannelCallback, 'Tag', 'chPos');
     hSubtractChannelCheck = uicontrol(detectionFig, 'Style', 'checkbox', 'Position', getElementPosition('subtractChannelCheckbox'), 'String', 'Subtract another channel', 'Value', 0, 'Callback', @detectionControlsCallback, 'Tag', 'subtractChannelCheckbox');
-    hChNeg_text = uicontrol(detectionFig, 'Style', 'text', 'Position', getElementPosition('chNegText'), 'String', 'Channel to subtract:', 'Tag', 'chNegText', 'Visible', 'off');
-    hSubtractChannel = uicontrol(detectionFig, 'Style', 'popupmenu', 'Position', getElementPosition('chNeg'), 'String', channelNames, 'Callback', @detectionControlsCallback, 'Tag', 'chNeg', 'Visible', 'off');
+    hChNeg_text = uicontrol(detectionFig, 'Style', 'text', 'Position', getElementPosition('chNegText'), 'String', 'Channel to subtract:', 'Tag', 'chNegText');
+    hSubtractChannel = uicontrol(detectionFig, 'Style', 'popupmenu', 'Position', getElementPosition('chNeg'), 'String', channelNames, 'Callback', @detectionControlsCallback, 'Tag', 'chNeg');
     
+    uicontrol(detectionFig, 'Style', 'text', 'Position', getElementPosition('destinationText'), ...
+        'String', 'Detected events will be added to events.', 'HorizontalAlignment', 'left', 'Tag', 'destinationText');
+
     % Окошко для ввода минимальной высоты пика
     hMinPeakProminence_text = uicontrol(detectionFig, 'Style', 'text', 'Position', getElementPosition('minPeakProminenceText'), 'String', 'Threshold:', 'Tag', 'minPeakProminenceText');
     hMinPeakProminence = uicontrol(detectionFig, 'Style', 'edit', 'Position', getElementPosition('minPeakProminence'), 'String', '50', 'Tag', 'minPeakProminence');
+
+    uicontrol(detectionFig, 'Style', 'text', 'Position', getElementPosition('minAmplitudePercentText'), 'String', 'Amplitude at least:', 'Tag', 'minAmplitudePercentText');
+    hMinAmplitudePercent = uicontrol(detectionFig, 'Style', 'edit', 'Position', getElementPosition('minAmplitudePercent'), 'String', '30', 'Tag', 'minAmplitudePercent');
+
+    uicontrol(detectionFig, 'Style', 'text', 'Position', getElementPosition('baselineBeforeText'), 'String', 'Baseline before event:', 'Tag', 'baselineBeforeText');
+    hBaselineBeforeStart = uicontrol(detectionFig, 'Style', 'edit', 'Position', getElementPosition('baselineBeforeStart'), 'String', '50', 'Tag', 'baselineBeforeStart');
+    hBaselineBeforeEnd = uicontrol(detectionFig, 'Style', 'edit', 'Position', getElementPosition('baselineBeforeEnd'), 'String', '10', 'Tag', 'baselineBeforeEnd');
 
     % Окошко для ввода MinPeakDistance
     hMinPeakDistance_text = uicontrol(detectionFig, 'Style', 'text', 'Position', getElementPosition('minPeakDistanceText'), 'String', ['Minimal Time Between Peaks (' selectedUnit '):'], 'Tag', 'minPeakDistanceText');
@@ -139,7 +150,7 @@ function autoEventDetectionGUI()
     % Инициализация видимости элементов в зависимости от наличия стимулов
     changeDetectionType();
 
-    % Создаем контейнер для графиков (аналогично plotFromTableGUI.m)
+    % Создаем контейнер для графиков
     plotPanel = uipanel('Parent', detectionFig, ...
         'Position', getElementPosition('plotPanel'), ...
         'Tag', 'plotPanel');
@@ -171,6 +182,15 @@ function autoEventDetectionGUI()
 
     if ~isempty(settings)
         set(hMinPeakProminence, 'String', num2str(settings.MinPeakProminence));
+        if isfield(settings, 'MinAmplitudePercent')
+            set(hMinAmplitudePercent, 'String', num2str(settings.MinAmplitudePercent));
+        end
+        if isfield(settings, 'BaselineBeforeStart')
+            set(hBaselineBeforeStart, 'String', num2str(settings.BaselineBeforeStart * 1000));
+        end
+        if isfield(settings, 'BaselineBeforeEnd')
+            set(hBaselineBeforeEnd, 'String', num2str(settings.BaselineBeforeEnd * 1000));
+        end
 
         set(hMinPeakDistance, 'String', num2str(settings.MinPeakDistance*timeUnitFactor));
         set(hMinPeakDistance_text, 'String', ['Minimal Time Between Peaks (' selectedUnit '):']);
@@ -254,7 +274,7 @@ function autoEventDetectionGUI()
     uicontrol(detectionFig, 'Style', 'pushbutton', 'String', 'Reset settings',...
         'Position', getElementPosition('resetSettingsBtn'), 'Callback', @resetSettingsCallback, 'Tag', 'resetSettingsBtn');
     % Кнопка 'Check Detection'
-    uicontrol(detectionFig, 'Style', 'pushbutton', 'String', 'Check Detection',...
+    uicontrol(detectionFig, 'Style', 'pushbutton', 'String', 'Refresh',...
         'Position', getElementPosition('checkDetectionBtn'), 'Callback', @checkDetectionCallback, 'Tag', 'checkDetectionBtn');
     set(hMinPeakProminence, 'Callback', @previewThresholdOnly);
     set([hStartTime, hEndTime], 'Callback', @previewData);
@@ -267,7 +287,7 @@ function autoEventDetectionGUI()
     % Устанавливаем обработчик изменения размера окна
     set(detectionFig, 'SizeChangedFcn', @(~,~) resizeComponentsCallback(detectionFig, coordsFile));
     
-    detectionFig.WindowState = 'maximized';
+    detectionFig.WindowState = 'normal';
     
     hasPlotSnapshot = ~isempty(settings) && isfield(settings, 'plotSnapshot') && isstruct(settings.plotSnapshot) ...
         && isfield(settings.plotSnapshot, 'Trace_out');
@@ -393,6 +413,9 @@ function autoEventDetectionGUI()
         set(hSubtractChannelCheck, 'Value', 0);
         set(hSubtractChannel, 'Value', 1);
         set(hMinPeakProminence, 'String', '50');
+        set(hMinAmplitudePercent, 'String', '30');
+        set(hBaselineBeforeStart, 'String', '50');
+        set(hBaselineBeforeEnd, 'String', '10');
         set(hMinPeakDistance, 'String', num2str(3*timeUnitFactor));
         set(hMaxPeakWidth, 'String', num2str(0.05*timeUnitFactor));
         set(hUseTimeRange, 'Value', 0);
@@ -407,8 +430,9 @@ function autoEventDetectionGUI()
 
     function changeDetectionType(~,~)
         subtractOn = get(hSubtractChannelCheck, 'Value');
-        set(hChNeg_text, 'Visible', subtractOn);
-        set(hSubtractChannel, 'Visible', subtractOn);
+        enableStates = {'off', 'on'};
+        set(hChNeg_text, 'Visible', 'on');
+        set(hSubtractChannel, 'Visible', 'on', 'Enable', enableStates{subtractOn + 1});
 
         % Управление видимостью элементов временного диапазона
         useTimeRange = get(hUseTimeRange, 'Value');
@@ -473,6 +497,9 @@ function autoEventDetectionGUI()
         drawnow;
         [params.DetectionType, params.ChPos, params.ChNeg] = uiToDetectionParams();
         params.MinPeakProminence = str2double(get(hMinPeakProminence, 'String'));
+        params.MinAmplitudePercent = str2double(get(hMinAmplitudePercent, 'String'));
+        params.BaselineBeforeStart = str2double(get(hBaselineBeforeStart, 'String')) / 1000;
+        params.BaselineBeforeEnd = str2double(get(hBaselineBeforeEnd, 'String')) / 1000;
         params.MinPeakDistance = str2double(get(hMinPeakDistance, 'String')) / timeUnitFactor;
         params.detect = false;
         params.max_peak_width = str2double(get(hMaxPeakWidth, 'String')) / timeUnitFactor;
@@ -684,6 +711,9 @@ function autoEventDetectionGUI()
     function checkDetectionCallback(~, ~)
         [params.DetectionType, params.ChPos, params.ChNeg] = uiToDetectionParams();
         params.MinPeakProminence = str2double(get(hMinPeakProminence, 'String'));
+        params.MinAmplitudePercent = str2double(get(hMinAmplitudePercent, 'String'));
+        params.BaselineBeforeStart = str2double(get(hBaselineBeforeStart, 'String')) / 1000;
+        params.BaselineBeforeEnd = str2double(get(hBaselineBeforeEnd, 'String')) / 1000;
         params.MinPeakDistance = str2double(get(hMinPeakDistance, 'String')) / timeUnitFactor;
         params.detect = true;
         params.max_peak_width = str2double(get(hMaxPeakWidth, 'String')) / timeUnitFactor;
@@ -1129,9 +1159,13 @@ function saveSettings(plotSnapshot)
     global timeUnitFactor hSearchAroundStimuli hSearchWindow hSearchAroundDirection
     global hUseTimeRange hStartTime hEndTime
     global hShowMeanPreview
+    global hMinAmplitudePercent hBaselineBeforeStart hBaselineBeforeEnd
     global autodetection_settings
 
     settings.MinPeakProminence = str2double(get(hMinPeakProminence, 'String'));
+    settings.MinAmplitudePercent = str2double(get(hMinAmplitudePercent, 'String'));
+    settings.BaselineBeforeStart = str2double(get(hBaselineBeforeStart, 'String')) / 1000;
+    settings.BaselineBeforeEnd = str2double(get(hBaselineBeforeEnd, 'String')) / 1000;
     settings.PolarityIndex = get(hDetectionType, 'Value');
     settings.MainChannel = get(hMainChannel, 'Value');
     settings.SubtractChannelEnabled = get(hSubtractChannelCheck, 'Value');

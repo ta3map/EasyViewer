@@ -1,153 +1,108 @@
 function addEventSettingsGUI()
     global add_event_settings SettingsFilepath
     global channelTable
-    
-    % Идентификатор (tag) для GUI фигуры
+
     figTag = 'EventCreation';
-    
-    % Поиск открытой фигуры с заданным идентификатором
     guiFig = findobj('Type', 'figure', 'Tag', figTag);
-    
     if ~isempty(guiFig)
-        % Делаем существующее окно текущим (активным)
         figure(guiFig);
         return
     end
-    
-    updatedData = get(channelTable, 'Data');   
-    
-    line_n = 8;  % Увеличиваем для дополнительных настроек peak_detection
-    
-    top = 440;  % Увеличиваем высоту окна
-    shift = (top*0.96)/line_n;
-    
-    % Creating the graphical interface
-    fDet = figure('Name', 'Manual events settings', 'Tag', figTag, 'NumberTitle', 'off', ...
-        'MenuBar', 'none', 'Position', [100, 100, 300, 480], ...
-        'Resize', 'off');
 
-    x1pos = 10;
-    x2pos = 150;
-    
-    line1 = top - shift*1;
-    line2 = top - shift*2;
-    line3 = top - shift*3;
-    line4 = top - shift*4;
-    line5 = top - shift*5;
-    line6 = top - shift*6;
-    line7 = top - shift*7;  % Для Min Peak Height
-    line8 = top - shift*8;  % Для Max Peak Width
+    updatedData = get(channelTable, 'Data');
 
-    % Checking if the settings file exists
     if exist(SettingsFilepath, 'file')
-        % Loading settings
         load(SettingsFilepath, 'add_event_settings');
     end
 
     if isempty(add_event_settings)
-        % Initializing default settings structure
         add_event_settings.signal_type = 'lfp';
         add_event_settings.mode = 'manual';
-        add_event_settings.channel = 1;  % Безопасное значение по умолчанию
+        add_event_settings.channel = 1;
         add_event_settings.polarity = 'positive';
         add_event_settings.timeWindow = 10;
         add_event_settings.minPeakHeight = 10;
         add_event_settings.maxPeakWidth = 50;
     end
-    
+
     if ~isfield(add_event_settings, 'signal_type')
         add_event_settings.signal_type = 'lfp';
     end
-    
-    % Добавляем новые поля если их нет (для обратной совместимости)
     if ~isfield(add_event_settings, 'minPeakHeight')
         add_event_settings.minPeakHeight = 10;
     end
     if ~isfield(add_event_settings, 'maxPeakWidth')
         add_event_settings.maxPeakWidth = 50;
     end
-    
-    ch_inx = add_event_settings.channel;    
+
+    ch_inx = add_event_settings.channel;
     channelNames = updatedData(:, 1)';
-    
-    % Проверяем и корректируем индекс канала если он выходит за границы
     if ch_inx > length(channelNames) || ch_inx < 1
-        warning('Channel index %d is out of bounds for available channels (1-%d). Setting to channel 1.', ch_inx, length(channelNames));
         ch_inx = 1;
         add_event_settings.channel = 1;
     end
 
-    % Creating a list for selecting the signal type
-    uicontrol('Style', 'text', 'Position', [x1pos, line1, 100, 22], 'String', 'Signal source:');
-    signalTypeList = uicontrol('Style', 'popupmenu', 'Position', [x2pos, line1, 100, 22], 'String', {'lfp', 'CSD'}, 'Value', find(strcmp({'lfp', 'CSD'}, add_event_settings.signal_type)));
-    
-    % Creating a list for selecting the detection mode
-    uicontrol('Style', 'text', 'Position', [x1pos, line2, 100, 22], 'String', 'Detection Mode:');
-    modeList = uicontrol('Style', 'popupmenu', 'Position', [x2pos, line2, 100, 22], 'String', {'manual', 'locked', 'peak_detection'}, 'Value', find(strcmp({'manual', 'locked', 'peak_detection'}, add_event_settings.mode)), 'Callback', @modeChanged);
+    fDet = figure('Name', 'Manual events settings', 'Tag', figTag, 'NumberTitle', 'off', ...
+        'MenuBar', 'none', 'ToolBar', 'none', 'Position', [100, 100, 360, 260], ...
+        'Resize', 'off', 'WindowStyle', 'modal');
 
-    % Creating a list with data channel numbers
-    uicontrol('Style', 'text', 'Position', [x1pos, line3, 100, 22], 'String', 'Channel Number:');
-    popupChannel = uicontrol('Style', 'popupmenu', 'String', channelNames, 'Value', ch_inx, 'Position', [x2pos, line3, 100, 22]);
+    uicontrol('Style', 'text', 'Position', [20, 210, 130, 22], 'String', 'Signal source:', 'HorizontalAlignment', 'left');
+    signalTypeList = uicontrol('Style', 'popupmenu', 'Position', [160, 210, 170, 22], 'String', {'lfp', 'CSD'}, 'Value', find(strcmp({'lfp', 'CSD'}, add_event_settings.signal_type)));
 
-    % Creating a list for selecting polarity
-    uicontrol('Style', 'text', 'Position', [x1pos, line4, 100, 22], 'String', 'Polarity:');
-    polarityList = uicontrol('Style', 'popupmenu', 'Position', [x2pos, line4, 100, 22], 'String', {'positive', 'negative'}, 'Value', find(strcmp({'positive', 'negative'}, add_event_settings.polarity)));
+    uicontrol('Style', 'text', 'Position', [20, 176, 130, 22], 'String', 'Detection Mode:', 'HorizontalAlignment', 'left');
+    modeList = uicontrol('Style', 'popupmenu', 'Position', [160, 176, 170, 22], 'String', {'manual', 'locked', 'peak_detection'}, 'Value', find(strcmp({'manual', 'locked', 'peak_detection'}, add_event_settings.mode)), 'Callback', @modeChanged);
 
-    % Box for selecting the time window of detection
-    uicontrol('Style', 'text', 'Position', [x1pos, line5, 100, 22], 'String', 'Time Window (ms):');
-    timeWindow = uicontrol('Style', 'edit', 'Position', [x2pos, line5, 100, 22], 'String', num2str(add_event_settings.timeWindow));
+    uicontrol('Style', 'text', 'Position', [20, 142, 130, 22], 'String', 'Channel Number:', 'HorizontalAlignment', 'left');
+    popupChannel = uicontrol('Style', 'popupmenu', 'String', channelNames, 'Value', ch_inx, 'Position', [160, 142, 170, 22]);
 
-    % Peak detection parameters (показываются только для peak_detection режима)
-    minPeakHeightText = uicontrol('Style', 'text', 'Position', [x1pos, line7, 100, 22], 'String', 'Min Peak Height:', 'Visible', 'off');
-    minPeakHeightEdit = uicontrol('Style', 'edit', 'Position', [x2pos, line7, 100, 22], 'String', num2str(add_event_settings.minPeakHeight), 'Visible', 'off');
+    uicontrol('Style', 'text', 'Position', [20, 108, 130, 22], 'String', 'Polarity:', 'HorizontalAlignment', 'left');
+    polarityList = uicontrol('Style', 'popupmenu', 'Position', [160, 108, 170, 22], 'String', {'positive', 'negative'}, 'Value', find(strcmp({'positive', 'negative'}, add_event_settings.polarity)));
 
-    maxPeakWidthText = uicontrol('Style', 'text', 'Position', [x1pos, line8, 100, 22], 'String', 'Max Peak Width (ms):', 'Visible', 'off');
-    maxPeakWidthEdit = uicontrol('Style', 'edit', 'Position', [x2pos, line8, 100, 22], 'String', num2str(add_event_settings.maxPeakWidth), 'Visible', 'off');
+    uicontrol('Style', 'text', 'Position', [20, 74, 130, 22], 'String', 'Time Window (ms):', 'HorizontalAlignment', 'left');
+    timeWindow = uicontrol('Style', 'edit', 'Position', [160, 74, 170, 22], 'String', num2str(add_event_settings.timeWindow), 'BackgroundColor', 'white');
 
-    % Button to save settings
-    saveButton = uicontrol('Style', 'pushbutton', 'Position', [x2pos, line6, 100, 22], 'String', 'Save', 'Callback', @saveSettings);
+    minPeakHeightText = uicontrol('Style', 'text', 'Position', [20, 74, 130, 22], 'String', 'Min Peak Height:', 'Visible', 'off', 'HorizontalAlignment', 'left');
+    minPeakHeightEdit = uicontrol('Style', 'edit', 'Position', [160, 74, 170, 22], 'String', num2str(add_event_settings.minPeakHeight), 'Visible', 'off', 'BackgroundColor', 'white');
 
-    % Initial call to set the state of controls
+    maxPeakWidthText = uicontrol('Style', 'text', 'Position', [20, 42, 130, 22], 'String', 'Max Peak Width (ms):', 'Visible', 'off', 'HorizontalAlignment', 'left');
+    maxPeakWidthEdit = uicontrol('Style', 'edit', 'Position', [160, 42, 170, 22], 'String', num2str(add_event_settings.maxPeakWidth), 'Visible', 'off', 'BackgroundColor', 'white');
+
+    uicontrol('Style', 'pushbutton', 'Position', [150, 16, 80, 28], 'String', 'Save', 'Callback', @saveSettings);
+    uicontrol('Style', 'pushbutton', 'Position', [240, 16, 90, 28], 'String', 'Cancel', 'Callback', @(~,~) close(fDet));
+
     modeChanged();
-    
-    % Callback function to handle mode change
+
     function modeChanged(~, ~)
         modeValue = get(modeList, 'Value');
-        
-        if modeValue == 1  % manual mode
+        if modeValue == 1
             set([popupChannel, polarityList, timeWindow], 'Enable', 'off');
             set([minPeakHeightText, minPeakHeightEdit, maxPeakWidthText, maxPeakWidthEdit], 'Visible', 'off');
-            
-        elseif modeValue == 2  % locked mode
+            set(timeWindow, 'Visible', 'on');
+        elseif modeValue == 2
             set([popupChannel, polarityList, timeWindow], 'Enable', 'on');
             set([minPeakHeightText, minPeakHeightEdit, maxPeakWidthText, maxPeakWidthEdit], 'Visible', 'off');
-            
-        elseif modeValue == 3  % peak_detection mode
+            set(timeWindow, 'Visible', 'on');
+        elseif modeValue == 3
             set([popupChannel, polarityList, timeWindow], 'Enable', 'on');
+            set(timeWindow, 'Visible', 'off');
             set([minPeakHeightText, minPeakHeightEdit, maxPeakWidthText, maxPeakWidthEdit], 'Visible', 'on');
+            set(fDet, 'Position', [100, 100, 360, 300]);
         end
     end
 
-    % Function to save settings and close the figure
     function saveSettings(~, ~)
         ch_inx = popupChannel.Value;
-        
         settings.signal_type = get(signalTypeList, 'String');
         settings.signal_type = settings.signal_type{get(signalTypeList, 'Value')};
-        
         settings.mode = get(modeList, 'String');
         settings.mode = settings.mode{get(modeList, 'Value')};
         settings.polarity = get(polarityList, 'String');
         settings.polarity = settings.polarity{get(polarityList, 'Value')};
         settings.channel = ch_inx;
         settings.timeWindow = str2double(get(timeWindow, 'String'));
-        
-        % Сохраняем новые параметры peak_detection
         settings.minPeakHeight = str2double(get(minPeakHeightEdit, 'String'));
         settings.maxPeakWidth = str2double(get(maxPeakWidthEdit, 'String'));
-
-        % Saving settings
-        add_event_settings = settings;      
+        add_event_settings = settings;
         save(SettingsFilepath, 'add_event_settings', '-append');
         close(fDet);
     end

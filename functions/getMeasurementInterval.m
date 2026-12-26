@@ -1,6 +1,5 @@
 function interval = getMeasurementInterval(baseline_start, baseline_end, peak_start, peak_end, chosen_time_interval, time_back, time_forward, time)
     % getMeasurementInterval - определение минимального временного интервала для расчетов
-    % Точная копия из signalAnalysisGUI
     %
     % Входные параметры:
     %   baseline_start      - начало диапазона baseline (абсолютное время)

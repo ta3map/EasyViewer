@@ -2,6 +2,7 @@ function [wasApplied, sourceType, meanOpts] = setupMeanEventsGUI(config)
 global visualSettings shiftCoeff meanControlsState
 global time_back time_forward timeUnitFactor Fs channelEnabled
 global csd_split_by_channel_gaps csd_contrast_coef csd_contrast_is_display
+global art_rem_settings
 
 if nargin < 1 || ~isstruct(config)
     config = struct();
@@ -121,20 +122,20 @@ if ~isfield(initialState, 'baselineBoundarySec') || ~isnumeric(initialState.base
     initialState.baselineBoundarySec = defaultXlimsSec(1) / 2;
 end
 
-figurePos = [120, 120, 620, 460];
+figurePos = [120, 120, 600, 460];
 fig = figure('Name', 'Mean Parameters', 'Tag', figTag, ...
     'NumberTitle', 'off', 'MenuBar', 'none', 'ToolBar', 'none', ...
     'Position', figurePos, 'Resize', 'off', 'WindowStyle', 'modal', ...
     'CloseRequestFcn', @cancelCallback);
 
-basePanel = uipanel('Parent', fig, 'Title', 'Base', 'Units', 'pixels', 'Position', [20, 300, 280, 140]);
-renderPanel = uipanel('Parent', fig, 'Title', 'Render', 'Units', 'pixels', 'Position', [320, 300, 280, 140]);
-preCsdPanel = uipanel('Parent', fig, 'Title', 'Pre-CSD / Heatmap', 'Units', 'pixels', 'Position', [20, 90, 580, 190]);
+sourcePanel = uipanel('Parent', fig, 'Title', 'Source', 'Units', 'pixels', 'Position', [16, 250, 340, 194]);
+windowPanel = uipanel('Parent', fig, 'Title', 'Mean window', 'Units', 'pixels', 'Position', [16, 56, 340, 186]);
+artifactPanel = uipanel('Parent', fig, 'Title', 'Artifact removal', 'Units', 'pixels', 'Position', [368, 250, 216, 194]);
 
-uicontrol('Parent', basePanel, 'Style', 'text', 'String', 'Source', ...
-    'Position', [12, 86, 90, 20], 'HorizontalAlignment', 'left');
-sourcePopup = uicontrol('Parent', basePanel, 'Style', 'popupmenu', ...
-    'String', sourceItems, 'Position', [98, 84, 160, 24], 'BackgroundColor', 'white');
+uicontrol('Parent', sourcePanel, 'Style', 'text', 'String', 'Source', ...
+    'Position', [12, 146, 90, 20], 'HorizontalAlignment', 'left');
+sourcePopup = uicontrol('Parent', sourcePanel, 'Style', 'popupmenu', ...
+    'String', sourceItems, 'Position', [120, 144, 200, 24], 'BackgroundColor', 'white');
 if ~exist('defaultSourceIdx', 'var') || isempty(defaultSourceIdx)
     defaultSourceIdx = find(strcmp(sourceValues, 'events'), 1);
 end
@@ -145,81 +146,67 @@ set(sourcePopup, 'Value', defaultSourceIdx);
 
 showMua = initialShowMua;
 showCsd = initialShowCsd;
-
-showMuaCheckbox = uicontrol('Parent', basePanel, 'Style', 'checkbox', 'String', 'MUA', ...
-    'Position', [12, 54, 80, 24], 'Value', double(showMua));
-showCsdCheckbox = uicontrol('Parent', basePanel, 'Style', 'checkbox', 'String', 'CSD', ...
-    'Position', [98, 54, 80, 24], 'Value', double(showCsd));
-uicontrol('Parent', basePanel, 'Style', 'text', 'String', 'Channel spacing', ...
-    'Position', [12, 22, 90, 20], 'HorizontalAlignment', 'left');
-shiftEdit = uicontrol('Parent', basePanel, 'Style', 'edit', 'BackgroundColor', 'white', ...
-    'String', num2str(initialShiftSpacing, '%.6g'), 'Position', [98, 20, 80, 24]);
-uicontrol('Parent', renderPanel, 'Style', 'text', 'String', 'Start index', ...
-    'Position', [12, 94, 80, 18], 'HorizontalAlignment', 'left');
-startIndexEdit = uicontrol('Parent', renderPanel, 'Style', 'edit', 'BackgroundColor', 'white', ...
-    'String', num2str(initialStartIndex), 'Position', [92, 92, 62, 22]);
-uicontrol('Parent', renderPanel, 'Style', 'text', 'String', 'End index', ...
-    'Position', [162, 94, 70, 18], 'HorizontalAlignment', 'left');
-endIndexEdit = uicontrol('Parent', renderPanel, 'Style', 'edit', 'BackgroundColor', 'white', ...
-    'String', num2str(initialEndIndex), 'Position', [232, 92, 42, 22]);
-useAllCheckbox = uicontrol('Parent', renderPanel, 'Style', 'checkbox', 'String', 'All events', ...
-    'Position', [12, 70, 90, 20], 'Value', double(initialUseAll), 'Callback', @syncIndexEditsEnable);
-rangeHintLabel = uicontrol('Parent', renderPanel, 'Style', 'text', ...
-    'String', '', 'Position', [104, 70, 166, 16], ...
+uicontrol('Parent', sourcePanel, 'Style', 'text', 'String', 'Also compute', ...
+    'Position', [12, 116, 90, 20], 'HorizontalAlignment', 'left');
+showCsdCheckbox = uicontrol('Parent', sourcePanel, 'Style', 'checkbox', 'String', 'CSD', ...
+    'Position', [120, 116, 70, 22], 'Value', double(showCsd));
+showMuaCheckbox = uicontrol('Parent', sourcePanel, 'Style', 'checkbox', 'String', 'MUA', ...
+    'Position', [196, 116, 70, 22], 'Value', double(showMua));
+useAllCheckbox = uicontrol('Parent', sourcePanel, 'Style', 'checkbox', 'String', 'All events', ...
+    'Position', [12, 88, 120, 22], 'Value', double(initialUseAll), 'Callback', @syncIndexEditsEnable);
+uicontrol('Parent', sourcePanel, 'Style', 'text', 'String', 'Start index', ...
+    'Position', [12, 58, 90, 20], 'HorizontalAlignment', 'left');
+startIndexEdit = uicontrol('Parent', sourcePanel, 'Style', 'edit', 'BackgroundColor', 'white', ...
+    'String', num2str(initialStartIndex), 'Position', [120, 56, 80, 24]);
+uicontrol('Parent', sourcePanel, 'Style', 'text', 'String', 'End index', ...
+    'Position', [12, 28, 90, 20], 'HorizontalAlignment', 'left');
+endIndexEdit = uicontrol('Parent', sourcePanel, 'Style', 'edit', 'BackgroundColor', 'white', ...
+    'String', num2str(initialEndIndex), 'Position', [120, 26, 80, 24]);
+rangeHintLabel = uicontrol('Parent', sourcePanel, 'Style', 'text', ...
+    'String', '', 'Position', [208, 28, 120, 40], ...
     'HorizontalAlignment', 'left', 'ForegroundColor', [0.25 0.25 0.25]);
 
-uicontrol('Parent', renderPanel, 'Style', 'text', 'String', 'X min', ...
-    'Position', [12, 52, 60, 18], 'HorizontalAlignment', 'left');
-xMinEdit = uicontrol('Parent', renderPanel, 'Style', 'edit', 'BackgroundColor', 'white', ...
-    'String', num2str(initialState.xLimSec(1) * timeUnitFactor, '%.6g'), 'Position', [62, 50, 92, 22]);
-uicontrol('Parent', renderPanel, 'Style', 'text', 'String', 'X max', ...
-    'Position', [162, 52, 60, 18], 'HorizontalAlignment', 'left');
-xMaxEdit = uicontrol('Parent', renderPanel, 'Style', 'edit', 'BackgroundColor', 'white', ...
-    'String', num2str(initialState.xLimSec(2) * timeUnitFactor, '%.6g'), 'Position', [212, 50, 62, 22]);
-removeBaselineCheckbox = uicontrol('Parent', renderPanel, 'Style', 'checkbox', 'String', 'Remove baseline', ...
-    'Position', [12, 22, 122, 22], 'Value', double(initialRemoveBaseline));
-muaWhiteCheckbox = uicontrol('Parent', renderPanel, 'Style', 'checkbox', 'String', 'MUA white traces', ...
-    'Position', [138, 22, 136, 22], 'Value', double(logical(initialState.muaWhiteTraces)));
+uicontrol('Parent', windowPanel, 'Style', 'text', 'String', 'X min', ...
+    'Position', [12, 136, 90, 20], 'HorizontalAlignment', 'left');
+xMinEdit = uicontrol('Parent', windowPanel, 'Style', 'edit', 'BackgroundColor', 'white', ...
+    'String', num2str(initialState.xLimSec(1) * timeUnitFactor, '%.6g'), 'Position', [120, 134, 100, 24]);
+uicontrol('Parent', windowPanel, 'Style', 'text', 'String', 'X max', ...
+    'Position', [12, 106, 90, 20], 'HorizontalAlignment', 'left');
+xMaxEdit = uicontrol('Parent', windowPanel, 'Style', 'edit', 'BackgroundColor', 'white', ...
+    'String', num2str(initialState.xLimSec(2) * timeUnitFactor, '%.6g'), 'Position', [120, 104, 100, 24]);
+uicontrol('Parent', windowPanel, 'Style', 'text', 'String', 'Channel spacing', ...
+    'Position', [12, 76, 100, 20], 'HorizontalAlignment', 'left');
+shiftEdit = uicontrol('Parent', windowPanel, 'Style', 'edit', 'BackgroundColor', 'white', ...
+    'String', num2str(initialShiftSpacing, '%.6g'), 'Position', [120, 74, 100, 24]);
+removeBaselineCheckbox = uicontrol('Parent', windowPanel, 'Style', 'checkbox', 'String', 'Remove baseline', ...
+    'Position', [12, 48, 160, 22], 'Value', double(initialRemoveBaseline));
+showOriginalCheckbox = uicontrol('Parent', windowPanel, 'Style', 'checkbox', 'String', 'Show original traces', ...
+    'Position', [12, 26, 180, 22], 'Value', 0);
+autoScaleCheckbox = uicontrol('Parent', windowPanel, 'Style', 'checkbox', 'String', 'Auto scale', ...
+    'Position', [180, 48, 120, 22], 'Value', 0);
 
-hpEnabledCheckbox = uicontrol('Parent', preCsdPanel, 'Style', 'checkbox', ...
-    'String', 'High Pass Filter', 'Position', [12, 130, 120, 24], ...
-    'Value', double(logical(initialState.hpFilterEnabled)));
-uicontrol('Parent', preCsdPanel, 'Style', 'text', 'String', 'High Pass, Hz', ...
-    'Position', [140, 132, 78, 20], 'HorizontalAlignment', 'left');
-hpEdit = uicontrol('Parent', preCsdPanel, 'Style', 'edit', 'BackgroundColor', 'white', ...
-    'String', num2str(initialState.hpCutoffHz, '%.6g'), 'Position', [220, 130, 55, 24]);
-baselineEnabledCheckbox = uicontrol('Parent', preCsdPanel, 'Style', 'checkbox', ...
-    'String', 'Baseline to', 'Position', [290, 130, 90, 24], ...
-    'Value', double(logical(initialState.baselineEnabled)));
-baselineEdit = uicontrol('Parent', preCsdPanel, 'Style', 'edit', 'BackgroundColor', 'white', ...
-    'String', num2str(initialState.baselineBoundarySec * timeUnitFactor, '%.6g'), 'Position', [382, 130, 75, 24]);
-uicontrol('Parent', preCsdPanel, 'Style', 'text', 'String', 'Smooth', ...
-    'Position', [12, 92, 70, 20], 'HorizontalAlignment', 'left');
-smoothEdit = uicontrol('Parent', preCsdPanel, 'Style', 'edit', 'BackgroundColor', 'white', ...
-    'String', num2str(initialState.heatmapSmoothSigma, '%.6g'), 'Position', [82, 90, 85, 24]);
-uicontrol('Parent', preCsdPanel, 'Style', 'text', 'String', 'Contrast, %', ...
-    'Position', [190, 92, 80, 20], 'HorizontalAlignment', 'left');
-contrastEdit = uicontrol('Parent', preCsdPanel, 'Style', 'edit', 'BackgroundColor', 'white', ...
-    'String', num2str(initialState.contrastPercent, '%.6g'), 'Position', [266, 90, 85, 24]);
-splitGroupsCheckbox = uicontrol('Parent', preCsdPanel, 'Style', 'checkbox', ...
-    'String', 'Split channel groups', ...
-    'Position', [12, 50, 160, 24], ...
-    'Value', double(logical(initialState.csd_split_by_channel_gaps)));
+initialRemoveArtifact = false;
+initialArtifactWindow = 0;
+if isstruct(art_rem_settings) && isfield(art_rem_settings, 'artifact_window_ms')
+    initialArtifactWindow = art_rem_settings.artifact_window_ms;
+    initialRemoveArtifact = initialArtifactWindow > 0;
+end
+removeArtifactCheckbox = uicontrol('Parent', artifactPanel, 'Style', 'checkbox', 'String', 'Remove artifact', ...
+    'Position', [12, 140, 180, 22], 'Value', double(initialRemoveArtifact), 'Callback', @syncArtifactEnable);
+uicontrol('Parent', artifactPanel, 'Style', 'text', 'String', 'Artifact window (ms)', ...
+    'Position', [12, 108, 180, 20], 'HorizontalAlignment', 'left');
+artifactWindowEdit = uicontrol('Parent', artifactPanel, 'Style', 'edit', 'BackgroundColor', 'white', ...
+    'String', num2str(initialArtifactWindow), 'Position', [12, 80, 100, 24]);
 
-set(hpEnabledCheckbox, 'Callback', @syncHpEditEnable);
-syncHpEditEnable();
-set(baselineEnabledCheckbox, 'Callback', @syncBaselineEditEnable);
-syncBaselineEditEnable();
-set(showMuaCheckbox, 'Callback', @syncMuaWhiteVisibility);
 set(sourcePopup, 'Callback', @sourceChangedCallback);
-syncMuaWhiteVisibility();
 sourceChangedCallback();
 syncIndexEditsEnable();
+syncArtifactEnable();
 
-uicontrol('Parent', fig, 'Style', 'pushbutton', 'String', 'Apply', ...
-    'Position', [220, 26, 90, 38], 'Callback', @applyCallback);
+uicontrol('Parent', fig, 'Style', 'pushbutton', 'String', 'Calculate', ...
+    'Position', [368, 16, 100, 32], 'Callback', @applyCallback);
 uicontrol('Parent', fig, 'Style', 'pushbutton', 'String', 'Cancel', ...
-    'Position', [322, 26, 90, 38], 'Callback', @cancelCallback);
+    'Position', [476, 16, 100, 32], 'Callback', @cancelCallback);
 
 uiwait(fig);
 
@@ -248,12 +235,13 @@ uiwait(fig);
         shiftVal = str2double(strrep(get(shiftEdit, 'String'), ',', '.'));
         xMinVal = str2double(strrep(get(xMinEdit, 'String'), ',', '.'));
         xMaxVal = str2double(strrep(get(xMaxEdit, 'String'), ',', '.'));
-        hpVal = str2double(strrep(get(hpEdit, 'String'), ',', '.'));
-        baselineVal = str2double(strrep(get(baselineEdit, 'String'), ',', '.'));
-        smoothVal = str2double(strrep(get(smoothEdit, 'String'), ',', '.'));
-        contrastVal = str2double(strrep(get(contrastEdit, 'String'), ',', '.'));
+        hpVal = initialState.hpCutoffHz;
+        baselineVal = initialState.baselineBoundarySec * timeUnitFactor;
+        smoothVal = initialState.heatmapSmoothSigma;
+        contrastVal = initialState.contrastPercent;
+        artifactWindowVal = str2double(strrep(get(artifactWindowEdit, 'String'), ',', '.'));
 
-        numbers = [shiftVal, xMinVal, xMaxVal, hpVal, baselineVal, smoothVal, contrastVal, startIndexVal, endIndexVal];
+        numbers = [shiftVal, xMinVal, xMaxVal, hpVal, baselineVal, smoothVal, contrastVal, startIndexVal, endIndexVal, artifactWindowVal];
         if any(~isfinite(numbers)) || any(isnan(numbers))
             errordlg('Please fill all numeric fields with valid numbers.', 'Mean Parameters', 'modal');
             return
@@ -302,10 +290,13 @@ uiwait(fig);
         end
 
         removeBaselineVal = logical(get(removeBaselineCheckbox, 'Value'));
-        hpEnabledVal = logical(get(hpEnabledCheckbox, 'Value'));
-        baselineEnabledVal = logical(get(baselineEnabledCheckbox, 'Value'));
-        muaWhiteVal = logical(get(muaWhiteCheckbox, 'Value'));
-        splitGroupsVal = logical(get(splitGroupsCheckbox, 'Value'));
+        hpEnabledVal = logical(initialState.hpFilterEnabled);
+        baselineEnabledVal = logical(initialState.baselineEnabled);
+        muaWhiteVal = logical(initialState.muaWhiteTraces);
+        splitGroupsVal = logical(initialState.csd_split_by_channel_gaps);
+        showOriginalVal = logical(get(showOriginalCheckbox, 'Value'));
+        autoScaleVal = logical(get(autoScaleCheckbox, 'Value'));
+        removeArtifactVal = logical(get(removeArtifactCheckbox, 'Value'));
 
         meanOpts = struct();
         meanOpts.removeBaseline = removeBaselineVal;
@@ -320,6 +311,10 @@ uiwait(fig);
         meanOpts.heatmapSmoothSigma = smoothVal;
         meanOpts.contrastPercent = contrastVal;
         meanOpts.muaWhiteTraces = muaWhiteVal;
+        meanOpts.showOriginalTraces = showOriginalVal;
+        meanOpts.autoScale = autoScaleVal;
+        meanOpts.removeArtifact = removeArtifactVal;
+        meanOpts.artifactWindow_ms = artifactWindowVal;
         meanOpts.startIndex = calcStart;
         meanOpts.endIndex = calcEnd;
         meanOpts.csd_split_by_channel_gaps = splitGroupsVal;
@@ -379,6 +374,7 @@ uiwait(fig);
         set(startIndexEdit, 'String', num2str(min(max(initialStartIndex, 1), maxIndex)));
         set(endIndexEdit, 'String', num2str(min(max(initialEndIndex, 1), maxIndex)));
         set(rangeHintLabel, 'String', sprintf('Available range: 1..%d', maxIndex));
+        syncArtifactEnable();
     end
 
     function syncIndexEditsEnable(~, ~)
@@ -390,28 +386,21 @@ uiwait(fig);
         set(endIndexEdit, 'Enable', enableState);
     end
 
-    function syncMuaWhiteVisibility(~, ~)
-        visibleState = 'off';
-        if logical(get(showMuaCheckbox, 'Value'))
-            visibleState = 'on';
-        end
-        set(muaWhiteCheckbox, 'Visible', visibleState);
-    end
-
-    function syncBaselineEditEnable(~, ~)
+    function syncArtifactEnable(~, ~)
         enableState = 'off';
-        if logical(get(baselineEnabledCheckbox, 'Value'))
+        selectedSourceType = sourceValues{get(sourcePopup, 'Value')};
+        if strcmp(selectedSourceType, 'stimuli') && logical(get(removeArtifactCheckbox, 'Value'))
             enableState = 'on';
         end
-        set(baselineEdit, 'Enable', enableState);
+        set(artifactWindowEdit, 'Enable', enableState);
+        set(removeArtifactCheckbox, 'Enable', onOff(strcmp(selectedSourceType, 'stimuli')));
     end
 
-    function syncHpEditEnable(~, ~)
-        enableState = 'off';
-        if logical(get(hpEnabledCheckbox, 'Value'))
-            enableState = 'on';
+    function state = onOff(flag)
+        state = 'off';
+        if flag
+            state = 'on';
         end
-        set(hpEdit, 'Enable', enableState);
     end
 
     function count = sourceCount(sourceTypeIn)
