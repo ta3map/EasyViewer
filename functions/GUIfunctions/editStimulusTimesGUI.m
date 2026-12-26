@@ -10,6 +10,7 @@ function editStimulusTimesGUI()
     global event_prominences event_metadata events_exist
     global table_calling updatePlotFunc
     global stims_exist StimuliTitle
+    global stim_channels
 
     % Check if stims exist
     % Identifier (tag) for GUI figure
@@ -110,7 +111,10 @@ function editStimulusTimesGUI()
 
     % Track selection state for toggle button and original data
     allSelected = true;
+    alignStimChannels();
     originalStims = stims; % Keep original data for reset functionality
+    originalStimChannels = stim_channels;
+    tableStimChannels = stim_channels;
     currentShiftValue = 0; % Track current shift value
 
     function data = buildStimData(stimArray)
@@ -165,6 +169,7 @@ function editStimulusTimesGUI()
         if strcmp(answer, 'Yes')
             % Remove selected rows from table
             tableData(selectedIndices, :) = [];
+            tableStimChannels(selectedIndices) = [];
             
             set(stimTable, 'Data', tableData);
             
@@ -214,6 +219,7 @@ function editStimulusTimesGUI()
         % Extract times from table and convert to seconds
         if isempty(tableData)
             newStimTimes = [];
+            tableStimChannels = [];
         else
             numericTimes = cellfun(@toNumericTime, tableData(:, 1));
             newStimTimes = numericTimes / timeUnitFactor;
@@ -227,10 +233,15 @@ function editStimulusTimesGUI()
         
         % Update global stims variable
         stims = newStimTimes(:); % Ensure column vector
+        stim_channels = tableStimChannels(:);
+        alignStimChannels();
         
         % Remove duplicates and sort stims to maintain order
-        stims = unique(stims);
-        [stims, ~] = sort(stims);
+        [stims, uniqueIdx] = unique(stims, 'stable');
+        stim_channels = stim_channels(uniqueIdx);
+        [stims, sortIdx] = sort(stims);
+        stim_channels = stim_channels(sortIdx);
+        tableStimChannels = stim_channels;
         
         % Update stims_exist flag
         stims_exist = ~isempty(stims);
@@ -246,6 +257,7 @@ function editStimulusTimesGUI()
         
         % Save channel settings to preserve shifted stimulus times
         saveChannelSettingsFunc();
+        syncStimTable();
         
         % Update plot
         updatePlot();
@@ -258,6 +270,7 @@ function editStimulusTimesGUI()
     function resetChanges(~, ~)
         % Reset to original data
         stims_temp = originalStims;
+        tableStimChannels = originalStimChannels;
         
         updateTableWithStims(stims_temp);
         set(shiftEdit, 'String', '0');
@@ -303,6 +316,7 @@ function editStimulusTimesGUI()
         
         tableData = get(stimTable, 'Data');
         tableData(end + 1, :) = {formatStimValue(newTime), true};
+        tableStimChannels(end + 1, 1) = 0;
         set(stimTable, 'Data', tableData);
         
         set(selectAllButton, 'String', 'Deselect All');
@@ -384,20 +398,27 @@ function editStimulusTimesGUI()
         end
         
         if isReplace
-            newStimsSorted = unique(newStims);
-            newStimsSorted = sort(newStimsSorted);
+            [newStimsSorted, uniqueIdx] = unique(newStims(:), 'stable');
+            newStimChannels = zeros(numel(newStimsSorted), 1);
+            [newStimsSorted, sortIdx] = sort(newStimsSorted);
+            tableStimChannels = newStimChannels(sortIdx);
         else
             tableData = get(stimTable, 'Data');
             if isempty(tableData)
                 currentStims = [];
+                currentChannels = [];
             else
                 numericTimes = cellfun(@toNumericTime, tableData(:, 1));
                 currentStims = numericTimes / timeUnitFactor;
+                currentChannels = tableStimChannels(:);
             end
             
             allStims = [currentStims(:); newStims(:)];
-            allStims = unique(allStims);
-            newStimsSorted = sort(allStims);
+            allChannels = [currentChannels; zeros(numel(newStims), 1)];
+            [allStims, uniqueIdx] = unique(allStims, 'stable');
+            allChannels = allChannels(uniqueIdx);
+            [newStimsSorted, sortIdx] = sort(allStims);
+            tableStimChannels = allChannels(sortIdx);
         end
         
         updateTableWithStims(newStimsSorted);

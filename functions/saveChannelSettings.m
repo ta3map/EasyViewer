@@ -18,6 +18,7 @@ function saveChannelSettings(varargin)
     global meanControlsState
     global autodetection_settings
     global viewerYlim viewerYlimManual
+    global channelGroup stim_channels
     
     if exist(matFilePath, 'file') ~= 2
         return;
@@ -53,6 +54,8 @@ function saveChannelSettings(varargin)
             'baseline_subtract_available'
             'axes_background_color'
             'stims'
+            'stim_channels'
+            'channelGroup'
             'lastEventsFilePath'
             'channelLayoutFilePath'
             'channelLayoutNameGrid'
@@ -79,6 +82,12 @@ function saveChannelSettings(varargin)
     if isempty(varsToSave)
         return;
     end
+
+    if any(strcmp(varsToSave, 'stims')) && ~any(strcmp(varsToSave, 'stim_channels'))
+        varsToSave{end+1} = 'stim_channels';
+    end
+    channelGroup = normalizeChannelGroup(channelGroup, numel(channelNames));
+    alignStimChannels();
 
     if exist(channelSettingsFilePath, 'file') == 2
         save(channelSettingsFilePath, varsToSave{:}, '-append');

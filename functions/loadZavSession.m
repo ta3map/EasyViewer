@@ -14,6 +14,7 @@ function loadZavSession(matPath, varargin)
     global event_channels event_widths event_prominences event_metadata
     global events_exist event_inx event_title_string lastEventsFilePath channelLayoutFilePath channelLayoutNameGrid
     global viewerYlim viewerYlimManual zavSessionLoadedMetadata
+    global channelGroup stim_channels
 
     p = inputParser;
     addParameter(p, 'profile', 'viewer', @(x) any(strcmp(x, {'viewer', 'analysis'})));
@@ -121,6 +122,8 @@ function loadZavSession(matPath, varargin)
     end
 
     stims_exist = ~isempty(stims);
+    alignStimChannels();
+    channelGroup = normalizeChannelGroup(channelGroup, numChannels);
     ch_inxs = find(channelEnabled);
     windowSize = time_forward;
     if stims_exist && numel(stims) > 1
@@ -150,6 +153,7 @@ function applyStandardChannelSettings(numChannels)
     csd_avaliable = true(1, numChannels);
     filter_avaliable = false(1, numChannels);
     baseline_subtract_available = true(1, numChannels);
+    channelGroup = repmat({''}, 1, numChannels);
     filterSettings = struct( ...
         'filterType', 'highpass', ...
         'freqLow', 10, ...

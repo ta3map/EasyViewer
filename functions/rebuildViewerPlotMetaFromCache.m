@@ -13,7 +13,7 @@ end
 
 pd.plot_time_interval = chosen_time_interval;
 pd.plot_time_interval(1) = pd.plot_time_interval(1) - time_back;
-pd.time_origin = chosen_time_interval(1);
+pd.time_origin = viewerTimeOrigin();
 pd.data_res = lastPlotDataResForEvents;
 pd.time_res = lastPlotTimeResForEvents;
 pd.numChannels = size(pd.data_res, 2);

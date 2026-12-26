@@ -1,5 +1,5 @@
 function tf = evProcessSignalEnabled()
-%EVPROCESSSIGNALENABLED True when bench passed and MEX is enabled.
+%EVPROCESSSIGNALENABLED True when MEX is enabled.
 
 persistent cachedFlag cachedPath
 flagPath = evProcessSignalFlagPath();

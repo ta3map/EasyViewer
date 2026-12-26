@@ -6,6 +6,7 @@ function clearZavSession()
     global channelNames channelEnabled scalingCoefficients colorsIn lineCoefficients
     global mean_group_ch csd_avaliable filter_avaliable baseline_subtract_available filterSettings
     global zavSessionSettingsPath zavSessionLoadedMetadata
+    global channelGroup stim_channels
 
     lfp_file = [];
     spks = [];
@@ -15,6 +16,8 @@ function clearZavSession()
     chnlGrp = [];
     time = [];
     stims = [];
+    stim_channels = [];
+    channelGroup = {};
     spks_events = {};
     sweep_info = struct('is_sweep_data', false, 'sweep_count', 0, 'sweep_times', []);
     time_forward = [];

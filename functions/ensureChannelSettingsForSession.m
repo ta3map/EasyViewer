@@ -5,6 +5,7 @@ function applied = ensureChannelSettingsForSession()
     global scalingCoefficients colorsIn lineCoefficients mean_group_ch
     global csd_avaliable filter_avaliable baseline_subtract_available filterSettings
     global zavSessionSettingsPath channelLayoutFilePath channelLayoutNameGrid visualSettings
+    global channelGroup
 
     expectedN = sessionChannelCount(hd, numChannels);
     if expectedN < 1
@@ -91,6 +92,7 @@ function applyStandardChannelArrays(numChannels)
     csd_avaliable = true(1, numChannels);
     filter_avaliable = false(1, numChannels);
     baseline_subtract_available = true(1, numChannels);
+    channelGroup = repmat({''}, 1, numChannels);
     filterSettings = struct( ...
         'filterType', 'highpass', ...
         'freqLow', 10, ...
