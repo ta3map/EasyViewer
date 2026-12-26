@@ -1,6 +1,6 @@
 function signalViewerGUI(filePath)
     % Все global объявления должны быть в самом начале функции
-    % EV_version и EV_date теперь определены в app.m как глобальные переменные
+    % EV_version и EV_date задаются в initEasyViewer
     global EV_path EV_version EV_date
    
     global Fs N time chosen_time_interval ch_inxs m_coef
@@ -86,7 +86,8 @@ function signalViewerGUI(filePath)
     global viewerAnalysisActive analysisAx viewerAnalysisCurrent
     global analysisChannelPopup analysisPolarityPopup analysisSmoothCheck
     global analysisSpanEdit analysisMethodPopup analysisSlopeEdit analysisSourcePopup
-    global analysisWindowTable analysisCenterLabel measurementsTable
+    global analysisWindowTable measurementsTable
+    global measurementsCurrentLabel measurementsAverageLabel
     global analysisShowBaseline analysisShowPeak analysisShowSlope analysisShowOnset
     selectedMeasurementRow = [];
     analysisTabSyncing = false;
@@ -595,9 +596,6 @@ function signalViewerGUI(filePath)
     analysisSourcePopup = uicontrol('Parent', analysisManualTab, 'Style', 'popupmenu', ...
         'String', {'Stimuli', 'Events'}, 'Position', getElementPosition('analysis_source_popup'), ...
         'Callback', @analysisSourceCallback, 'Tag', 'analysis_source_popup');
-    analysisCenterLabel = uicontrol('Parent', analysisManualTab, 'Style', 'text', 'String', '', ...
-        'Position', getElementPosition('analysis_center_label'), 'HorizontalAlignment', 'left', 'Tag', 'analysis_center_label');
-
     uicontrol('Parent', analysisAutoTab, 'Style', 'text', ...
         'String', 'Run Auto Event Detection, then measure every applied event with the same analysis settings.', ...
         'Position', getElementPosition('analysis_detect_hint'), 'HorizontalAlignment', 'left', 'Tag', 'analysis_detect_hint');
@@ -712,11 +710,17 @@ function signalViewerGUI(filePath)
     stimShiftBtn = uicontrol('Parent', stimuliTab, 'Style', 'pushbutton', 'String', 'Shift', 'Position', getElementPosition('stim_shift_btn'), 'Callback', @shiftStimuliCallback, 'Tag', 'stim_shift_btn');
     stimAutoBtn = uicontrol('Parent', stimuliTab, 'Style', 'pushbutton', 'String', 'Auto', 'Position', getElementPosition('stim_auto_btn'), 'Callback', @(~,~)importEventsFromSimulus(), 'Tag', 'stim_auto_btn');
 
+    measurementsCurrentLabel = uicontrol('Parent', measurementsTab, 'Style', 'text', 'String', '', ...
+        'Position', getElementPosition('measurements_current_label'), 'HorizontalAlignment', 'left', ...
+        'Tag', 'measurements_current_label');
     measurementsTable = uitable('Parent', measurementsTab, ...
         'Position', getElementPosition('measurements_table'), ...
         'ColumnName', {'Stimulus', 'Slope', 'Peak Time (rel)', 'Peak Time (abs)', 'Peak Amplitude', 'Peak Value (rel)', 'Onset Time (rel)', 'Onset Time (abs)', 'Peak - Onset', 'Baseline', 'Channel', 'Stim Time', 'Info'}, ...
         'Data', cell(0, 13), 'Tag', 'measurements_table', ...
         'CellSelectionCallback', @measurementsTableSelected);
+    measurementsAverageLabel = uicontrol('Parent', measurementsTab, 'Style', 'text', 'String', 'Average: —', ...
+        'Position', getElementPosition('measurements_average_label'), 'HorizontalAlignment', 'left', ...
+        'Tag', 'measurements_average_label');
     uicontrol('Parent', measurementsTab, 'Style', 'pushbutton', 'String', 'Add', ...
         'Position', getElementPosition('measurements_add_btn'), 'Callback', @measurementsAddCallback, 'Tag', 'measurements_add_btn');
     uicontrol('Parent', measurementsTab, 'Style', 'pushbutton', 'String', 'Delete', ...
@@ -929,7 +933,6 @@ function signalViewerGUI(filePath)
         % Удаляем окно
         delete(src);
         
-        % Проверяем наличие других главных окон и открываем app.m при необходимости
         manageMainWindows('SignalViewerGUI');
     end
 
@@ -1376,10 +1379,6 @@ function signalViewerGUI(filePath)
         end
     end
     
-    function openSignalAnalysisWindow(~, ~)
-        signalAnalysisGUI();
-    end
-        
     % Nested function to check key press
     function check_key_press(~, ~)
 %         drawnow; % Process GUI events
@@ -1701,10 +1700,11 @@ function signalViewerGUI(filePath)
 
     function leaveViewerAnalysis()
         viewerAnalysisActive = false;
+        cla(analysisAx);
         set(analysisAx, 'Visible', 'off');
         set(multiax, 'Visible', 'on');
         syncNavTabsToCenter();
-        updatePlot('navigation');
+        updatePlot('full_rebuild');
     end
 
     function analysisWindowTableDataLocal = analysisWindowTableData()
@@ -1811,8 +1811,11 @@ function signalViewerGUI(filePath)
         set(measurementsTable, 'Data', viewerMeasurementsTableData());
         [~, source, index] = viewerAnalysisCenter();
         viewerAnalysisCurrent = measureViewerAnalysisCenter();
-        set(analysisCenterLabel, 'String', sprintf('%s %d | Slope %.4g | Peak %.4g', ...
-            source, index, viewerAnalysisCurrent.slope_value, viewerAnalysisCurrent.peak_value));
+        set(measurementsCurrentLabel, 'String', sprintf('Current: %s %d | Slope %.4g | Peak %.4g | Peak time %.4g | Onset %.4g | Baseline %.4g', ...
+            source, index, viewerAnalysisCurrent.slope_value, viewerAnalysisCurrent.peak_value, ...
+            viewerAnalysisCurrent.peak_time * timeUnitFactor, viewerAnalysisCurrent.onset_time * timeUnitFactor, ...
+            viewerAnalysisCurrent.baseline_value));
+        set(measurementsAverageLabel, 'String', viewerMeasurementsAverageText());
         srcValue = 1 + strcmp(source, 'events');
         set(analysisSourcePopup, 'Value', srcValue);
     end

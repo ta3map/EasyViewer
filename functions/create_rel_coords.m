@@ -5,8 +5,7 @@ function create_rel_coords()
     
     % Список файлов для обработки
     coord_files = {
-        'signalViewerGUI_coords.json', 'signalViewerGUI_rel_coords.json';
-        'signalAnalysisGUI_coords.json', 'signalAnalysisGUI_rel_coords.json'
+        'signalViewerGUI_coords.json', 'signalViewerGUI_rel_coords.json'
     };
     
     for i = 1:size(coord_files, 1)

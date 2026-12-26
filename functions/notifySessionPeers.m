@@ -5,7 +5,7 @@ function notifySessionPeers(event, sourceTag)
         sourceTag = '';
     end
 
-    peerTags = {'SignalViewerGUI', 'SignalAnalysisGUI'};
+    peerTags = {'SignalViewerGUI'};
     for i = 1:numel(peerTags)
         tag = peerTags{i};
         if strcmp(tag, sourceTag)

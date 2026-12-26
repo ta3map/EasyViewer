@@ -39,6 +39,11 @@ function updatePlot(reason)
         return;
     end
 
+    if ~isempty(analysisAx) && isgraphics(analysisAx)
+        cla(analysisAx);
+        set(analysisAx, 'Visible', 'off');
+    end
+
     if ~isempty(full_channel_trace_state) && isstruct(full_channel_trace_state)
         full_channel_trace_state.active = false;
     end
