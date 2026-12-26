@@ -3,7 +3,7 @@ function result = refreshViewerAnalysisPlot()
     global slope_measurement_settings colorsIn channelNames
     global analysis_smooth_enabled analysis_smooth_span analysis_smooth_method
     global stims art_rem_settings visualSettings Fs mean_group_ch
-    global analysisCenterLabel
+    global measurementsCurrentLabel
 
     result = [];
     if isempty(analysisAx) || ~all(isgraphics(analysisAx))
@@ -95,8 +95,9 @@ function result = refreshViewerAnalysisPlot()
     title(analysisAx, sprintf('%s %d', source, index), 'Interpreter', 'none');
     hold(analysisAx, 'off');
     grid(analysisAx, 'on');
-    if ~isempty(analysisCenterLabel) && isgraphics(analysisCenterLabel)
-        set(analysisCenterLabel, 'String', sprintf('%s %d | Slope %.4g | Peak %.4g', ...
-            source, index, result.slope_value, result.peak_value));
+    if ~isempty(measurementsCurrentLabel) && isgraphics(measurementsCurrentLabel)
+        set(measurementsCurrentLabel, 'String', sprintf('Current: %s %d | Slope %.4g | Peak %.4g | Peak time %.4g | Onset %.4g | Baseline %.4g', ...
+            source, index, result.slope_value, result.peak_value, ...
+            result.peak_time * timeUnitFactor, result.onset_time * timeUnitFactor, result.baseline_value));
     end
 end

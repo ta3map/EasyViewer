@@ -11,10 +11,7 @@ function update_coords(coordsFile, mainFig)
     if nargin < 2
         f = findobj('Tag', 'SignalViewerGUI');
         if isempty(f)
-            f = findobj('Tag', 'SignalAnalysisGUI');
-            if isempty(f)
-                error('Главная фигура не найдена. Запустите signalViewerGUI() или signalAnalysisGUI() сначала');
-            end
+            error('Главная фигура не найдена. Запустите SignalViewer сначала');
         end
     else
         f = mainFig;

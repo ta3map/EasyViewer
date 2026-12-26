@@ -29,8 +29,6 @@ switch reason
     case 'ylim_shift'
         a.needData = false;
         a.showLoading = false;
-        a.csd = false;
-        a.mua = false;
     case 'ylim_manual'
         a.needData = false;
         a.showLoading = false;
